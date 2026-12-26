@@ -1,0 +1,37 @@
+# LaTeX build & auxiliary files
+*.aux
+*.bbl
+*.blg
+*.fdb_latexmk
+*.fls
+*.log
+*.out
+*.synctex.gz
+*.synctex(busy)
+*.toc
+*.lof
+*.lot
+*.bcf
+*.run.xml
+*.idx
+*.ilg
+*.ind
+*.nav
+*.snm
+*.vrb
+*.dvi
+*.ps
+*.xdv
+
+# Compiled PDF (comment this line out if you want to version-control the PDF)
+*.pdf
+
+# Overleaf / LaTeX Workshop temporary output
+out/
+build/
+
+# OS & editor files
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/*.log
