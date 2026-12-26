@@ -1,8 +1,184 @@
 % !TEX root = ../ojcoms.tex
 \section{JOINT PRIVACY--RESOURCE TRADE-OFFS AND COMPARATIVE SYNTHESIS}
 \label{sec:tradeoffs}
-% TODO: Thematic synthesis of coupled trade-offs across Sections~\ref{sec:resource} and \ref{sec:privacy}:
-%       (1) Power/energy vs. privacy budget, (2) Topology density/mixing vs. interference & attack surface,
-%       (3) Asynchrony/compression vs. SecAgg/DP/Byzantine guarantees.
-% TODO: Master comparison table (use table* with \hline; no booktabs) comparing all 16 technical papers,
-%       strictly grounded in notes/structured_notes.md.
+
+Designing wireless DFL requires navigating tightly coupled physical, topological, and adversarial constraints rather than tuning each layer independently. Fig.~\ref{fig:tradeoffs} maps the resulting three-way co-design trade-offs alongside the empirical coverage of all 16 technical papers surveyed in Sections~\ref{sec:resource} and~\ref{sec:privacy}, while Table~\ref{tab:master_comparison} compares their architectures, channel models, optimization methods, trust mechanisms, and grounded evaluation results side by side. Across the corpus, zero papers address all five evaluation axes jointly, and only DWFL~\cite{chen2022decentralized} combines native serverless wireless DFL with formal differential privacy.
+
+\begin{figure*}[t]
+    \centering
+    \includegraphics[width=\textwidth]{figures/fig_tradeoff_gap.pdf}
+    \caption{Cross-layer synthesis of the wireless DFL literature. (a) Coupled trade-off triangle linking wireless PHY/MAC resources, decentralized topology/consensus, and privacy/Byzantine security. (b) Empirical coverage matrix of all 16 technical studies across serverless decentralization, wireless PHY/MAC modeling, resource optimization, formal privacy, and Byzantine or ledger security (matching the grouping in Table~\ref{tab:master_comparison}).}
+    \label{fig:tradeoffs}
+\end{figure*}
+
+\subsection{POWER, ENERGY, AND PRIVACY BUDGET COUPLING}
+\label{subsec:tradeoff_power_privacy}
+Transmit power and privacy budgets interact in opposite ways across digital and analog access schemes. Under digital orthogonal transmissions, algorithmic DP behaves purely as an accuracy tax stacked onto wireless communication energy: lowering $\epsilon$ adds Gaussian variance that must be offset by carefully capping communication rounds $T^*$ and using partial $K^*$-client scheduling~\cite{wei2020federated}. Under uncoded analog AirComp, receiver AWGN reverses this tension. Reducing transmit power saves RF energy while simultaneously strengthening $(\epsilon, \delta)$-DP, reaching ``Privacy for Free'' below the receiver-noise SNR floor~\cite{liu2021privacy}.
+
+Two limits prevent this synergy from solving wireless DFL energy--privacy co-design outright. First, when training is constrained by an aggregate sum-power budget $P^{\text{tot}}$ across $I$ rounds, adding communication rounds to curb non-IID local drift leaves less power per round and pulls the alignment factor $\theta$ down toward the weakest straggler~\cite{yan2024overtheair}. Second, high-SNR peer-to-peer networks cannot rely on receiver AWGN alone: DWFL~\cite{chen2022decentralized} splits each node's power cap into signal ($\alpha_k$) and artificial perturbation ($\beta_k$) to sustain $O(1/\sqrt{N})$ privacy up to $P = 80\text{ dBm}$, directly contrasting with the zero-artificial-noise optimality established at lower SNR in~\cite{liu2021privacy}. Meanwhile, none of the energy-minimizing or energy-harvesting DFL frameworks~\cite{alabiad2023decentralized,zhang2026decentralized,li2026decentralized} embed privacy constraints into their compute--transmission energy budgets. How dynamic power splitting behaves under stochastic solar arrivals and strict battery causality~\eqref{eq:energy_causality} remains unquantified.
+
+\subsection{TOPOLOGY DENSITY, INTERFERENCE, AND ATTACK SURFACE}
+\label{subsec:tradeoff_topo_interference}
+Graph connectivity pulls learning speed, radio reliability, and adversarial exposure in competing directions. From a consensus standpoint, denser neighborhoods shrink the mixing-matrix SLEM $\rho(\mathbf{W})$ and suppress non-IID divergence across devices~\cite{zhai2024decentralized,li2026decentralized}. In uncoded analog DFL, denser peer superposition also amplifies per-node privacy at rate $O(1/\sqrt{N})$~\cite{chen2022decentralized}.
+
+Over shared wireless spectrum, however, extra edges exact an immediate physical penalty. Raising node density $\lambda$ in Slotted ALOHA meshes increases co-channel interference and packet loss, degrading EMNIST accuracy once interference dominates~\cite{salama2023decentralized}. In IBFD MIMO AirComp, dense topologies inflate aggregation NMSE whenever antenna degrees of freedom are scarce, making sparser graphs more accurate until $N_T$ and $N_R$ grow large enough to separate concurrent streams~\cite{zhai2024decentralized}. Overlapped D2D clustering with Bridge Devices sidesteps dense interference through spatial RRB reuse, slashing energy by roughly 55\% versus star FL while paying only a brief 3--5 round diffusion lag~\cite{alabiad2023decentralized} (comparable to the 13.8\% diffusion overhead measured in one-hop WMN DFL~\cite{salama2023decentralized}).
+
+Adversarial risk reinforces this tension. More one-hop links expose local iterates to additional curious neighbors and let poisoned weights propagate faster across the network. Cutting edges too aggressively, on the other hand, risks partitioning the benign subgraph $\mathcal{G}_B$ required for BALANCE's convergence guarantee~\cite{fang2024byzantine} or slowing honest-miner cross-verification in BlockFL, where miner count $N_M$ balances malfunction resilience and chain-overtake security against FDMA verification bandwidth and optimal PoW rate $\lambda^*$~\cite{kim2020blockchained}.
+
+\subsection{ASYNCHRONY, COMPRESSION, AND SECURITY COMPATIBILITY}
+\label{subsec:tradeoff_async_security}
+Mechanisms built to cut radio airtime often undermine cryptographic and Byzantine defenses. Asynchronous peer sharing removes synchronous straggler waiting at the price of quadratic staleness error $\Gamma^2$~\cite{xie2024decentralized}, while GA CNN pruning (roughly 50\% size reduction in~\cite{salama2023decentralized}), 16-bit quantization~\cite{xie2024decentralized}, and partial device scheduling~\cite{chen2021joint,wu2025advocating,das2024survey} shrink bandwidth demand. Yet intermittent dropouts and asynchronous arrivals invalidate the synchronized pairwise masks needed by SecAgg and distributed DP, pushing decentralized deployments toward noisier LDP~\cite{hallaji2024decentralized,blika2025federated}.
+
+An equally sharp conflict separates channel-aided privacy from Byzantine-robust filtering. Analog AirComp yields $O(1/\sqrt{N})$ privacy precisely because individual peer models merge irreversibly in the radio waveform~\cite{chen2022decentralized,liu2021privacy,yan2024overtheair}. Conversely, decentralized defenses such as BALANCE~\cite{fang2024byzantine} and Krum/Median~\cite{salama2023decentralized} inspect each neighbor's vector individually before averaging; analog superposition prevents per-neighbor screening, while strong LDP perturbation over digital links inflates honest inter-peer distances $\|\mathbf{w}_i^{(t+1/2)} - \mathbf{w}_j^{(t+1/2)}\|_2$ and risks false rejection under decaying similarity thresholds~\eqref{eq:balance_filter}. Finally, aggressive straggler exclusion reduces per-round energy and delay but biases models away from silent edge devices unless diversity-seeking selection and entropy-weighted aggregation are applied~\cite{wu2025advocating}.
+
+\begin{table*}[t]
+    \centering
+    \caption{Comparative Synthesis of the 16 Technical Studies on Resource-Constrained Wireless FL, Decentralized FL, Privacy, and Security}
+    \label{tab:master_comparison}
+    \scriptsize
+    \setlength{\tabcolsep}{3pt}
+    \renewcommand{\arraystretch}{1.14}
+    \begin{tabular}{>{\raggedright\arraybackslash}p{2.00cm}>{\raggedright\arraybackslash}p{1.80cm}>{\raggedright\arraybackslash}p{2.50cm}>{\raggedright\arraybackslash}p{2.30cm}>{\raggedright\arraybackslash}p{2.70cm}>{\raggedright\arraybackslash}p{2.25cm}>{\raggedright\arraybackslash}p{2.50cm}}
+        \hline
+        \textbf{Work} & \textbf{Arch. / Topo.} & \textbf{Wireless PHY/MAC} & \textbf{Resource Constraints} & \textbf{Optimization Method} & \textbf{Privacy / Security} & \textbf{Eval. \& Key Finding} \\
+        \hline
+        \multicolumn{7}{l}{\textbf{Native Decentralized FL and Blockchained DFL (9 Technical Papers)}} \\
+        \hline
+        Chen \textit{et al.}~\cite{chen2022decentralized} (2022) &
+        Serverless DFL (1-hop P2P) &
+        Gaussian MAC, static gains, analog OTA, AWGN &
+        Per-node power split ($\alpha_k,\beta_k$), non-orth. BW &
+        DWFL: worst-SNR alignment, clipped SGD, power split &
+        $(\epsilon,\delta)$-DP; $O(1/\sqrt{N})$ OTA amplification &
+        CIFAR-10; beats orth. P2P DP-FL; $O(1/\sqrt{TN})$ rate$^{\dagger}$ \\
+        % TODO: verify in PDF — CIFAR-10 NN architecture and test accuracy not reported in chen2022decentralized (only training loss).
+
+        Al-Abiad \textit{et al.}~\cite{alabiad2023decentralized} (2023) &
+        Clustered D2D DFL (BS ctrl) &
+        Half-duplex D2D, Rayleigh + shadowing, RRB reuse &
+        CPU + RF energy, deadline $T_{\max}$, finite RRBs, CPU cap &
+        FL-EOCD: conflict-graph MWIS + greedy + closed-form $f_i$ &
+        Raw-data locality only &
+        Non-IID MNIST; $-55\%$ energy vs. star FL; $+25\%$ scheduled \\
+
+        Zhai \textit{et al.}~\cite{zhai2024decentralized} (2024) &
+        Serverless DFL (ad hoc D2D) &
+        IBFD MIMO AirComp, Rayleigh block fading, AWGN &
+        Power cap, antenna DoF ($N_T,N_R$), graph sparsity &
+        AO: QCQP beamformer, MMSE combiner, convex $\mathbf{W}$ &
+        Raw-data locality only &
+        Non-IID MNIST ($M{=}30$); $30\times$ lower delay vs. seq. OA \\
+
+        Zhang \textit{et al.}~\cite{zhang2026decentralized} (2026) &
+        Serverless DFL + DFL ctrl &
+        D2D FSMC Rayleigh, co-channel interf., exp. PER &
+        Solar EH, finite battery, energy causality, disc. power &
+        Multi-agent MDP via 2-hop decentralized Policy Iteration &
+        Raw-data locality only &
+        F-MNIST, CIFAR-10, solar traces; 79.9\% vs. 65.2\% (1-hop) \\
+
+        Li \textit{et al.}~\cite{li2026decentralized} (2026) &
+        Serverless DFL (mobile P2P) &
+        Time-varying D2D ($p{\in}\{0.3,0.5,0.7\}$), FDMA, path loss &
+        Latency $\psi$, energy $e$, BW, power, CPU freq., non-IID &
+        DFL-TL: KKT BW/CPU, CVX power, Topo-Aware Frank--Wolfe &
+        Benign assumed; prototypes limit inversion (qual.) &
+        HAR, PAMAP2; $3\times$ fewer rounds, $\approx 4\times$ lower energy \\
+
+        Xie \textit{et al.}~\cite{xie2024decentralized} (2024) &
+        Serverless async DFL &
+        PPP Voronoi IoT, Rayleigh, out-of-cell interf., orth. BW &
+        10 MHz BW, waiting + TX staleness $\Gamma$, 16-bit quant. &
+        Shapley--Folkman ($2/I$), SINR sched., KKT min-delay BW &
+        Raw-data locality only &
+        MNIST, CIFAR-10; $O(1/(IJ))$ rate; beats FedAv/AdaFL \\
+
+        Salama \textit{et al.}~\cite{salama2023decentralized} (2023) &
+        Serverless WMN DFL &
+        1-hop PPP WMN, Slotted ALOHA, Rayleigh, SIR/SINR &
+        CNN size/compute, density interf., diffusion lag &
+        Stochastic-geom. $p_{\text{succ}}$ + GA CNN pruning ($\approx 50\%$) &
+        Locality; Krum \& Median (no active attack sim.) &
+        EMNIST; 97.59\% vs. 98.92\% CFL; 13.8\% diffusion lag \\
+
+        Fang \textit{et al.}~\cite{fang2024byzantine} (2024) &
+        Serverless DFL (12 graphs) &
+        Overlay P2P (+20\% link drops); no PHY model &
+        0 extra rounds vs. FedAvg; $O(d|\mathcal{N}_i|)$ local work &
+        BALANCE: local-model reference + decaying distance filter &
+        Byzantine-robust (9 attacks, up to 50--80\%); no DP &
+        5 datasets; beats 8 baselines; optimal Byzantine-free rate \\
+
+        Kim \textit{et al.}~\cite{kim2020blockchained} (2020) &
+        BlockFL (DFL + miners) &
+        LTE Cat. M1 (300 kHz, 8--10 dB) + FDMA miner links &
+        End-to-end delay, PoW mining vs. forks, miner battery &
+        Analytical latency bound; closed-form optimal PoW rate $\lambda^*$ &
+        PoW ledger, SGX cross-verif., rewards; no DP &
+        MSE reg.$^{\dagger}$; $\lambda^*$ within 1.5\% of sim.; beats CFL faults \\
+        % TODO: verify in PDF — exact regression dataset name not specified in kim2020blockchained.
+        \hline
+        \multicolumn{7}{l}{\textbf{Transferable Centralized Wireless FL Baselines (7 Technical Papers)}} \\
+        \hline
+        Chen \textit{et al.}~\cite{chen2021joint} (2021) &
+        CFL (1 BS, $U$ users) &
+        Cellular OFDMA, Rayleigh, inter-cell interf., exp. PER &
+        Delay cap $\gamma_T$, energy cap $\gamma_E$, power, 1 RB/user &
+        Closed-form power + $O(U^2 R)$ Hungarian user--RB matching &
+        Raw-data locality only &
+        Linear reg., MNIST; $+1.4\%$--$4.1\%$ acc. vs. baselines \\
+
+        Yang \textit{et al.}~\cite{yang2021energy} (2021) &
+        CFL (1 BS, $K$ users) &
+        Single-cell FDMA, path loss + 8 dB shadowing, Shannon &
+        CPU + UL energy, deadline $T$, BW, CPU/power caps, $\eta$ &
+        Bisection init. + $O(L_{\text{it}}SK)$ Dinkelbach + closed-form BW/power &
+        Raw-data locality only &
+        BlogFeedback; $-59.5\%$ energy vs. random, $-27.3\%$ time \\
+
+        Liu \textit{et al.}~\cite{liu2021reconfigurable} (2021) &
+        CFL (PS + passive RIS) &
+        RIS-aided analog OTA MAC, block/Rician fading, AWGN &
+        Power cap $P_0$, RIS size $L$, $b$-bit phases, stragglers &
+        Unified metric~\eqref{eq:ris_metric}; Gibbs selection + SCA duality &
+        Raw-data locality only &
+        IID F-MNIST ($M{=}40$); near error-free with $b{\ge}3$-bit RIS \\
+
+        Wu \textit{et al.}~\cite{wu2025advocating} (2025) &
+        CFL ($K{\le}M{\le}N$ silent) &
+        Churn-motivated; no explicit PHY channel model &
+        Partial selection, 1-time scalar entropy, silent churn &
+        OOD bounds; Max-Entropy agg. + Minimax / Quickhull &
+        HE/SMPC for scalar; TV-norm + Trimmed Mean; no DP &
+        5 datasets (40 active / 60 silent); beats 9 baselines \\
+
+        Wei \textit{et al.}~\cite{wei2020federated} (2020) &
+        CFL (honest BS + $N$) &
+        Abstracted UL ($L{\le}T$) and broadcast DL ($T$); no PHY &
+        Round budget $T$, partial scheduling $K < N$ &
+        NbAFL: convex/PL bounds giving optimal $T^*$ and $K^*$ &
+        Global $(\epsilon,\delta)$-DP (UL + conditional DL noise) &
+        MNIST MLP; confirms optimal $T^*$ and $K^* < N$ \\
+
+        Liu \& Simeone~\cite{liu2021privacy} (2021) &
+        CFL (1 BS, $K$ devices) &
+        Uncoded OMA/NOMA (AirComp), flat/Rician fading, AWGN &
+        Per-block $\text{SNR}_{\max}$, block budget $I$, DP budget &
+        Offline KKT/bisection adaptive PA + online MMSE-CSI PA &
+        Channel-noise $(\epsilon,\delta)$-DP (``Privacy for Free'') &
+        Ridge reg., MNIST; adaptive NOMA beats OMA/static PA \\
+
+        Yan \textit{et al.}~\cite{yan2024overtheair} (2024) &
+        CFL (BS + $N$ devices) &
+        Uncoded analog OTA MAC, static complex fading, AWGN &
+        Peak power $P_k$, sum power $P^{\text{tot}}$, steps $T$, DP cap &
+        Closed-form candidate set ($|\mathcal{Q}|{+}1$) for $(\mathcal{K},\theta)$ + 1D $I$ &
+        Per-round $(\epsilon_k,\xi)$-DP via MAC AWGN (no AN) &
+        IID MNIST ($N{=}100$); beats uniform/full at $h_{\min}{=}0.1$ \\
+        \hline
+    \end{tabular}
+    \par\vspace{4pt}
+    \begin{minipage}{0.98\textwidth}
+        \footnotesize\textit{Note:} Arch./Topo.: Architecture and Topology; AN: Artificial Noise; AO: Alternating Optimization; BW: Bandwidth; EH: Energy Harvesting; FSMC: Finite-State Markov Channel; GA: Genetic Algorithm; IBFD: In-Band Full-Duplex; PA: Power Allocation; PER: Packet Error Rate; PPP: Poisson Point Process; RRB: Radio Resource Block; SCA: Successive Convex Approximation; WMN: Wireless Mesh Network. $^{\dagger}$Details absent from source PDFs: Chen \textit{et al.}~\cite{chen2022decentralized} omit exact CIFAR-10 neural architecture and test accuracy (plotting training loss only); Kim \textit{et al.}~\cite{kim2020blockchained} evaluate distributed MSE regression without naming a benchmark dataset.
+    \end{minipage}
+\end{table*}

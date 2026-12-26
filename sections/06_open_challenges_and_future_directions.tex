@@ -1,11 +1,35 @@
 % !TEX root = ../ojcoms.tex
 \section{OPEN CHALLENGES AND FUTURE DIRECTIONS}
 \label{sec:challenges}
-% TODO: (1) Joint EH/RIS-aided wireless DP-DFL, (2) Privacy-preserving Byzantine robustness under
-%       non-IID & asynchrony, (3) Generalization to silent/non-participating wireless devices,
-%       (4) Scalable decentralized control & dynamic topology learning,
-%       (5) Lightweight verifiability, incentives & holistic benchmarks.
-% Candidate papers: zhang2026decentralized, li2026decentralized, zhai2024decentralized,
-%                   wu2025advocating, das2024survey, hallaji2024decentralized,
-%                   beltran2023decentralized, kim2020blockchained, yuan2024decentralized,
-%                   blika2025federated
+
+The coverage gaps in Fig.~\ref{fig:tradeoffs}(b) and Table~\ref{tab:master_comparison} point to five concrete research problems that must be solved before privacy-preserving wireless DFL can operate reliably at edge scale.
+
+\subsection{JOINT ENERGY-HARVESTING AND RIS-AIDED WIRELESS DP-DFL}
+\label{subsec:open_eh_ris_dp}
+Only one examined technical paper, DWFL~\cite{chen2022decentralized}, natively joins serverless wireless DFL with analog power control and formal $(\epsilon, \delta)$-DP, yet it assumes a static, fully connected single-hop network without battery or latency constraints. Conversely, RIS-assisted AirComp~\cite{liu2021reconfigurable,das2024survey} and channel-noise adaptive power control~\cite{liu2021privacy,yan2024overtheair} remain anchored to a central BS, while solar energy-harvesting DFL~\cite{zhang2026decentralized} omits privacy altogether.
+
+Closing this gap requires multi-hop D2D power-splitting and alignment policies that respect strict per-slot energy causality~\eqref{eq:energy_causality} under stochastic energy arrivals or simultaneous wireless information and power transfer (SWIPT)~\cite{das2024survey,zhang2026decentralized}. Integrating distributed RIS or STAR-RIM phase control into serverless peer graphs is a natural next step: equalizing weak D2D channels raises the worst-SNR alignment floor in~\eqref{eq:dwfl_privacy} while steering nulls toward external wiretappers, provided passive phase configuration can be coordinated without centralized CSI or malicious RIS tampering~\cite{das2024survey}.
+
+\subsection{PRIVACY-PRESERVING BYZANTINE RESILIENCE UNDER NON-IID AND ASYNCHRONY}
+\label{subsec:open_privacy_byzantine}
+As shown in Section~\ref{sec:tradeoffs}-\ref{subsec:tradeoff_async_security}, channel-aided DP and decentralized Byzantine filtering currently operate at cross purposes. Analog AirComp delivers $O(1/\sqrt{N})$ privacy because peer signals sum irreversibly over the air~\cite{chen2022decentralized}, whereas peer-level outlier screening in BALANCE~\cite{fang2024byzantine} and Krum/Median~\cite{salama2023decentralized} inspects individual neighbor vectors prior to averaging. Meanwhile, asynchronous parameter sharing~\cite{xie2024decentralized} and wireless link drops invalidate synchronous SecAgg and distributed DP masks, forcing reliance on higher-variance LDP~\cite{hallaji2024decentralized,blika2025federated}.
+
+Future work needs noise-aware decentralized filtering rules whose acceptance thresholds explicitly separate genuine non-IID divergence and DP perturbation variance from coordinated Byzantine poisoning. Promising avenues include two-stage hybrid designs (where lightweight digital metadata or compact class prototypes~\cite{li2026decentralized} screen peer behavior before analog AirComp payload fusion) paired with asynchronous privacy accounting that bounds cumulative leakage under variable update staleness $\Gamma$ and dynamic link churn.
+
+\subsection{GENERALIZATION TO SILENT AND NON-PARTICIPATING WIRELESS DEVICES}
+\label{subsec:open_silent_clients}
+Fading outages, strict deadlines, and depleted batteries routinely lock low-SNR devices out of training rounds~\cite{chen2021joint,zhang2026decentralized}. Existing remedies for silent clients, including Expanded FL~\cite{das2024survey} and Maximum Entropy Aggregation with Minimax or Quickhull client selection~\cite{wu2025advocating}, assume a central server with global visibility and stationary label skew.
+
+In wireless DFL, radio blockages and harvesting shadows are spatially correlated, meaning entire neighborhoods can go silent simultaneously and skew regional consensus. Extending OOD generalization guarantees to decentralized topologies requires lightweight, privacy-preserving mechanisms (such as encrypted scalar entropy or prototype exchanges~\cite{wu2025advocating,li2026decentralized}) that detect under-represented data regions locally and bias D2D scheduling or energy-aware peer rotation toward underrepresented clusters without violating energy causality.
+
+\subsection{SCALABLE DECENTRALIZED CONTROL AND DYNAMIC TOPOLOGY LEARNING}
+\label{subsec:open_scalable_control}
+Current wireless DFL optimizers carry severe control-plane bottlenecks at large scale. FL-EOCD still relies on a cellular BS to gather CSI and assign clusters~\cite{alabiad2023decentralized}; MIMO OA-DFL assumes static graphs, global CSI, ideal IBFD self-interference cancellation, and $O(M^7)$ mixing-matrix optimization~\cite{zhai2024decentralized}; energy-harvesting two-hop policy iteration stores tabular Q-functions that grow as $O(d^2)$ in dense neighborhoods and need offline re-solving under non-stationary arrivals~\cite{zhang2026decentralized}; DFL-TL assumes benign nodes and stationary spectral gaps~\cite{li2026decentralized}; and asynchronous IoT DFL assumes homogeneous GPU compute latency while grid-searching the SINR threshold~\cite{xie2024decentralized}.
+
+Practical 6G edge deployments, spanning mobile ad hoc networks, connected vehicles, UAV swarms, and non-terrestrial links~\cite{yuan2024decentralized,blika2025federated}, call for fully decentralized online controllers based on function-approximated multi-agent reinforcement learning or game-theoretic clustering. Such solvers must operate under imperfect local CSI, residual full-duplex self-interference, and dynamic Continual--Aggregate switching~\cite{yuan2024decentralized} when topology sparsity fluctuates rapidly.
+
+\subsection{LIGHTWEIGHT VERIFIABILITY, QUALITY-AWARE INCENTIVES, AND UNIFIED BENCHMARKS}
+\label{subsec:open_verifiability_benchmarks}
+Ledger-backed DFL eliminates server trust and deters free-riding, yet BlockFL's PoW consensus consumes heavy mining energy and rewards devices solely by reported sample quantity rather than data quality or wireless contribution~\cite{kim2020blockchained}. Broader verifiable DFL frameworks suffer verifier overload and lack privacy-preserving reputation tracking~\cite{hallaji2024decentralized}, while exposing on-chain model updates to inference attacks unless paired with DP or lightweight TEEs. Replacing PoW with energy-frugal committee consensus or directed acyclic graph (DAG) ledgers, coupled with quality-aware incentive mechanisms that withstand Sybil identities and free-riders, remains an open systems problem~\cite{yuan2024decentralized,hallaji2024decentralized}.
+
+Finally, experimental comparability across the wireless DFL literature is weak. As Table~\ref{tab:master_comparison} reflects, several technical studies evaluate only IID MNIST or Fashion-MNIST, omit simulator details, or abstract away either PHY fading or adversarial threats entirely, while the 19 open-source DFL frameworks surveyed in~\cite{beltran2023decentralized} lack standardized wireless PHY/MAC modules. Building reproducible open benchmarks that jointly simulate fading channels, contention/AirComp MACs, empirical battery/solar traces, formal privacy leakage audits, and adaptive Byzantine attacks is essential for measuring real progress across all three layers.

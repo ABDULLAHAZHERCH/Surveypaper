@@ -3,16 +3,92 @@
 \label{sec:background}
 
 \subsection{FROM CENTRALIZED FL TO DECENTRALIZED FEDERATED LEARNING (DFL)}
-% Candidate papers: yuan2024decentralized, beltran2023decentralized, hallaji2024decentralized, lim2020federated
+\label{subsec:cfl_to_dfl}
+Consider a wireless network of $N$ edge devices indexed by $\mathcal{V} = \{1, \dots, N\}$, where device $i$ holds a private local dataset $\mathcal{D}_i$. Collaborative training seeks a shared parameter vector $\mathbf{w} \in \mathbb{R}^d$ that minimizes the global empirical risk
+\begin{equation}
+    \begin{aligned}
+        \min_{\mathbf{w} \in \mathbb{R}^d} F(\mathbf{w}) &= \sum_{i=1}^{N} p_i F_i(\mathbf{w}), \\
+        F_i(\mathbf{w}) &= \frac{1}{|\mathcal{D}_i|} \sum_{\xi \in \mathcal{D}_i} \ell(\mathbf{w}; \xi),
+    \end{aligned}
+    \label{eq:fl_objective}
+\end{equation}
+where $\ell(\mathbf{w}; \xi)$ denotes the sample loss and $p_i = |\mathcal{D}_i|/\sum_{j=1}^{N}|\mathcal{D}_j|$ (reducing to $p_i = 1/N$ under balanced partitions)~\cite{lim2020federated,chen2021joint,yang2021energy}.
+
+In Centralized Federated Learning (CFL), a base station (BS) or parameter server (PS) orchestrates every communication round: it broadcasts $\mathbf{w}^{(t)}$, collects locally updated parameters or gradients over the uplink, and computes the weighted average~\cite{lim2020federated,das2024survey}. Hierarchical FL (HFL) inserts intermediate edge servers to shorten access links~\cite{lim2020federated}, yet global convergence still passes through a single root coordinator. At wireless scale, this star layout concentrates uplink spectrum congestion at the BS, exposes training to a single point of failure (SPoF), and forces every client to trust one central aggregator with raw updates~\cite{hallaji2024decentralized,beltran2023decentralized,yuan2024decentralized}.
+
+Decentralized Federated Learning (DFL) replaces the server with peer-to-peer (P2P) parameter exchange over a possibly time-varying undirected graph $\mathcal{G}^{(t)} = (\mathcal{V}, \mathcal{E}^{(t)})$~\cite{yuan2024decentralized,beltran2023decentralized}. Let $\mathcal{N}_i^{(t)} = \{j \in \mathcal{V} : (i,j) \in \mathcal{E}^{(t)}\}$ denote the active one-hop neighbors of device $i$ at round $t$. After performing one or $E$ local stochastic gradient steps to obtain an intermediate iterate $\mathbf{w}_i^{(t+1/2)}$, each device fuses its neighbors' parameters using a symmetric doubly stochastic mixing matrix $\mathbf{W}^{(t)} = [w_{ij}^{(t)}] \in \mathbb{R}^{N \times N}$:
+\begin{equation}
+    \mathbf{w}_i^{(t+1)} = \sum_{j \in \mathcal{N}_i^{(t)} \cup \{i\}} w_{ij}^{(t)} \mathbf{w}_j^{(t+1/2)},
+    \label{eq:dfl_consensus}
+\end{equation}
+with $w_{ij}^{(t)} = 0$ for $j \notin \mathcal{N}_i^{(t)} \cup \{i\}$ and $\mathbf{W}^{(t)}\mathbf{1} = (\mathbf{W}^{(t)})^\top\mathbf{1} = \mathbf{1}$~\cite{zhai2024decentralized,zhang2026decentralized,li2026decentralized}. Consensus mixing speed is controlled by the second-largest eigenvalue magnitude (SLEM) $\rho(\mathbf{W}) = \|\mathbf{W} - \frac{1}{N}\mathbf{1}\mathbf{1}^\top\|_2 \in [0, 1)$, or an equivalent spectral mixing metric $\delta(\mathbf{W})$~\cite{zhai2024decentralized,li2026decentralized}. A smaller SLEM accelerates agreement across devices, whereas sparse or intermittently disconnected graphs push $\rho(\mathbf{W})$ toward unity and amplify local drift under non-independent and identically distributed (non-IID) data.
+
+\begin{figure*}[t]
+    \centering
+    \includegraphics[width=\textwidth]{figures/fig_wireless_dfl_architecture.pdf}
+    \caption{Architectural progression and cross-layer structure of wireless DFL. (a) Transition from BS-coordinated star CFL~\cite{chen2021joint,yang2021energy,liu2021reconfigurable} to overlapped D2D clustering with Bridge Devices (BDs)~\cite{alabiad2023decentralized}, serverless wireless mesh/mobile/AirComp DFL~\cite{chen2022decentralized,zhai2024decentralized,zhang2026decentralized,li2026decentralized,xie2024decentralized,salama2023decentralized,fang2024byzantine}, and miner-verified blockchained DFL~\cite{kim2020blockchained,hallaji2024decentralized}. (b) Cross-layer dependencies linking wireless PHY/MAC budgets, decentralized graph consensus, and privacy/security primitives.}
+    \label{fig:architecture}
+\end{figure*}
+
+Across the literature, DFL designs diverge along three architectural axes illustrated in Fig.~\ref{fig:architecture}(a):
+\begin{itemize}
+    \item \textit{Aggregation Paradigm:} Yuan \textit{et al.}~\cite{yuan2024decentralized} separate \textit{Continual} DFL from \textit{Aggregate} DFL. Continual protocols pass a single model sequentially along a line or ring, cutting simultaneous multi-model memory and per-link payload at the cost of slower traversal, ordering sensitivity, and catastrophic forgetting. Aggregate protocols combine multiple neighbor models per round over mesh, gossip, or clustered graphs, yielding steadier convergence at higher radio and storage cost.
+    \item \textit{Decentralization Degree and Ledger Control:} Semi-Decentralized FL (SDFL) retains lightweight infrastructure control without central model fusion---for example, FL-EOCD uses a BS control plane to coordinate overlapped Device-to-Device (D2D) clusters and radio resource blocks (RRBs) while keeping all model averaging local to Cluster Heads (CHs) and Bridge Devices (BDs)~\cite{alabiad2023decentralized,beltran2023decentralized}. Fully serverless P2P protocols remove infrastructure scheduling altogether~\cite{chen2022decentralized,zhai2024decentralized,zhang2026decentralized,li2026decentralized,xie2024decentralized,salama2023decentralized,fang2024byzantine}, whereas blockchained DFL (BlockFL) replaces the server with distributed miners that verify updates and commit global state to a shared ledger~\cite{kim2020blockchained,hallaji2024decentralized}.
+    \item \textit{Synchronization Regime:} Synchronous rounds simplify consensus analysis~\cite{chen2022decentralized,zhai2024decentralized}, but straggler links stall every peer. Asynchronous parameter sharing lets devices update whenever local training finishes and peer SINR permits, trading global barriers for bounded update staleness $\Gamma$~\cite{xie2024decentralized,beltran2023decentralized}.
+\end{itemize}
 
 \subsection{WIRELESS SYSTEM MODELS FOR DFL}
-% TODO: OFDMA/FDMA, D2D clustering, WMN stochastic geometry, MIMO AirComp, RIS, energy harvesting.
-% Candidate papers: chen2021joint, yang2021energy, alabiad2023decentralized, zhai2024decentralized,
-%                   zhang2026decentralized, li2026decentralized, xie2024decentralized,
-%                   salama2023decentralized, liu2021reconfigurable
+\label{subsec:wireless_models}
+Abstract graph-layer analyses assume lossless, fixed-cost peer links~\cite{fang2024byzantine,beltran2023decentralized}. Over radio channels, however, mixing weights, participation sets, and update distortion emerge directly from physical- and MAC-layer propagation (Fig.~\ref{fig:architecture}(b)). The wireless FL and DFL literature relies on four channel and resource models.
+
+\subsubsection{Orthogonal Digital Access and Packet Loss}
+Orthogonal Frequency-Division Multiple Access (OFDMA) and FDMA isolate simultaneous transmissions onto separate RBs or sub-bands~\cite{chen2021joint,yang2021energy,alabiad2023decentralized,li2026decentralized,xie2024decentralized}. Given allocated bandwidth $b_{ij}$, transmit power $p_{ij}$, channel gain $h_{ij}$ (capturing distance path loss, log-normal shadowing, and Rayleigh or Rician small-scale fading), interference power $I_{ij}$, and noise power spectral density $N_0$, the achievable link rate is $r_{ij} = b_{ij}\log_2(1 + \text{SINR}_{ij})$. Under error-free Shannon abstractions, rate maps directly into communication latency $s/r_{ij}$ for model payload $s$~\cite{yang2021energy,alabiad2023decentralized,li2026decentralized}. More realistic packet-level models add cyclic redundancy check (CRC) decoding over fading and interference, producing an exponential waterfall packet error rate (PER),
+\begin{equation}
+    q_{ij} = 1 - \exp\!\left(-\frac{m}{\text{SINR}_{ij}}\right),
+    \label{eq:per_model}
+\end{equation}
+where $m$ is a waterfall threshold parameter and corrupted model packets are discarded without retransmission~\cite{chen2021joint,zhang2026decentralized}. Dropping corrupted packets breaks uniform averaging in CFL and introduces random asymmetries into $\mathbf{W}^{(t)}$ in DFL.
+
+\subsubsection{Stochastic Geometry and Random Access in Mesh/IoT Networks}
+Large-scale wireless mesh networks (WMNs) and uncoordinated IoT deployments are modeled via homogeneous Poisson Point Processes (PPPs) of spatial density $\lambda$ with Rayleigh block fading and path loss $d^{-\alpha}$~\cite{xie2024decentralized,salama2023decentralized}. When peers contend under Slotted ALOHA~\cite{salama2023decentralized} or out-of-cell Voronoi interference~\cite{xie2024decentralized}, link reliability is captured by $p_{\text{succ}} = \mathbb{P}(\text{SINR} \ge \theta)$, evaluated through the Laplace transform of aggregate co-channel interference. Increasing spatial node density expands candidate peer neighborhoods while simultaneously raising interference, creating a direct physical trade-off between graph connectivity and packet delivery.
+
+\subsubsection{Analog Over-the-Air Computation (AirComp), Full-Duplex MIMO, and RIS}
+Orthogonal digital access scales spectrum demand linearly with participating nodes or active peer edges. Uncoded analog AirComp bypasses individual packet decoding by aligning symbol-synchronized transmissions over a shared Gaussian Multiple Access Channel (MAC) so that linear model aggregation occurs naturally in the radio waveform~\cite{liu2021privacy,yan2024overtheair,chen2022decentralized,zhai2024decentralized,liu2021reconfigurable}. For a receiving device $i$ (or BS in CFL), the superposed observation takes the form
+\begin{equation}
+    \mathbf{v}_i^{(t)} = \sum_{k \in \mathcal{N}_i} h_{ik}\tilde{\mathbf{x}}_k^{(t)} + \mathbf{m}_i^{(t)},
+    \label{eq:aircomp_mac}
+\end{equation}
+where $\tilde{\mathbf{x}}_k^{(t)}$ is the pre-equalized analog update transmitted under peak power cap $P_k$ and $\mathbf{m}_i^{(t)} \sim \mathcal{N}(\mathbf{0}, \sigma_m^2 \mathbf{I}_d)$ is receiver additive white Gaussian noise (AWGN). Because analog alignment scales all participants to the weakest effective channel, near--far stragglers inflate aggregation mean squared error (MSE). Two physical-layer enhancements address this bottleneck: passive Reconfigurable Intelligent Surfaces (RISs, also termed RIMs) insert controllable unit-modulus phase shifts on BS--RIS--user paths to equalize weak links in centralized OTA FL~\cite{liu2021reconfigurable,das2024survey}, while in-band full-duplex (IBFD) MIMO transceivers enable simultaneous peer-to-peer analog consensus over arbitrary DFL graphs~\cite{zhai2024decentralized}.
+
+\subsubsection{Compute--Communication Energy and Energy Harvesting}
+Edge training draws power from both local processors and RF front ends. Following standard dynamic voltage and frequency scaling (DVFS) models, executing $C_i$ CPU cycles per bit at clock frequency $f_i$ consumes computation energy proportional to $\kappa_i f_i^2$, while transmission energy equals $p_{ij} t_{ij}^{\text{com}}$~\cite{yang2021energy,alabiad2023decentralized,li2026decentralized}. In battery-free or solar-powered IoT deployments, devices replenish finite batteries $b_{i,t} \le b_{\max}$ from stochastic ambient energy arrivals, imposing strict per-slot energy causality:
+\begin{equation}
+    e_{i,t}^{\text{cmp}} + e_{i,t}^{\text{com}} \le b_{i,t},
+    \label{eq:energy_causality}
+\end{equation}
+coupled with finite-state Markov channel (FSMC) fading~\cite{zhang2026decentralized}. Tight battery limits and unstable links also leave many edge nodes unable to join training rounds at all, creating populations of silent or non-participating devices whose local data distributions must still be served at inference time~\cite{wu2025advocating,das2024survey}.
 
 \subsection{THREAT MODELS, PRIVACY NOTIONS, AND SECURITY PRIMITIVES}
-% TODO: Honest-but-curious servers/peers, eavesdroppers, Byzantine adversaries; DP/LDP, SecAgg/HE/SMC,
-%       channel-noise DP, PLS, blockchain verification.
-% Candidate papers: hallaji2024decentralized, beltran2023decentralized, blika2025federated,
-%                   wei2020federated, liu2021privacy, fang2024byzantine, kim2020blockchained
+\label{subsec:threats_privacy}
+Keeping raw samples on device stops direct data collection, yet model parameters and gradients still expose sensitive training records and remain vulnerable to manipulation~\cite{hallaji2024decentralized,blika2025federated,beltran2023decentralized}.
+
+\subsubsection{Adversarial Threat Models}
+Wireless FL and DFL studies consider three adversary classes:
+\begin{itemize}
+    \item \textit{Honest-but-Curious Aggregators and Peers:} Semi-honest participants follow the training protocol faithfully but run gradient inversion, GAN-based reconstruction, or membership and property inference on received iterates~\cite{hallaji2024decentralized,blika2025federated}. In CFL this role sits at the BS~\cite{liu2021privacy,yan2024overtheair}; in serverless DFL every one-hop neighbor observes incoming updates, multiplying the number of inference vantage points~\cite{chen2022decentralized}.
+    \item \textit{Passive Wireless Eavesdroppers:} External receivers overhear unencrypted radio frames over broadcast downlinks or exposed uplinks~\cite{wei2020federated,das2024survey}. Simultaneously transmitting and reflecting RISs (STAR-RIMs) expand coverage to $360^\circ$, broadening eavesdropping exposure unless paired with directional beamforming~\cite{das2024survey}.
+    \item \textit{Active Byzantine and Ledger Adversaries:} Malicious nodes inject corrupted data (label flipping, backdoors, spam) or crafted model updates (Gaussian noise, sign flipping, dissensus, adaptive poisoning)~\cite{hallaji2024decentralized,beltran2023decentralized,fang2024byzantine}. In partial DFL graphs, a compromised peer can even dispatch distinct poisoned vectors to different neighbors~\cite{fang2024byzantine}. Blockchained DFL adds ledger-layer threats including Sybil identities, free-riding, double spending, and malicious-miner chain overtaking~\cite{hallaji2024decentralized,kim2020blockchained}.
+\end{itemize}
+
+\subsubsection{Formal Privacy Primitives}
+Differential Privacy (DP) provides the primary quantitative leakage bound across wireless FL and DFL. A randomized mechanism $\mathcal{M}$ satisfies $(\epsilon, \delta)$-DP if, for any two adjacent datasets $\mathcal{D}$ and $\mathcal{D}'$ differing in one record and any measurable output subset $\mathcal{S}$,
+\begin{equation}
+    \Pr[\mathcal{M}(\mathcal{D}) \in \mathcal{S}] \le e^{\epsilon}\Pr[\mathcal{M}(\mathcal{D}') \in \mathcal{S}] + \delta,
+    \label{eq:dp_def}
+\end{equation}
+where smaller $\epsilon > 0$ enforces stronger privacy and $\delta \in [0,1)$ bounds the probability of privacy failure~\cite{wei2020federated,chen2022decentralized,liu2021privacy,yan2024overtheair}. Standard algorithmic realizations clip parameter or gradient norms to cap $L_2$ sensitivity $\Delta S$ and inject calibrated Gaussian noise locally (Local DP, LDP) or jointly across clients and server~\cite{wei2020federated,hallaji2024decentralized}. Over analog wireless MACs, however, inherent channel AWGN $\mathbf{m}_i^{(t)}$ in~\eqref{eq:aircomp_mac} acts as a built-in Gaussian perturbation, enabling channel-noise-assisted DP controlled through transmit power scaling and AirComp alignment~\cite{liu2021privacy,yan2024overtheair,chen2022decentralized}. At the RF waveform level, Physical-Layer Security (PLS) complements DP by steering RIS/BS beams away from eavesdroppers without cryptographic overhead~\cite{das2024survey,blika2025federated}.
+
+Cryptographic alternatives---Homomorphic Encryption (HE), Secure Multi-Party Computation (SMC), Secure Aggregation (SecAgg), Trusted Execution Environments (TEEs), and Zero-Knowledge Proofs (ZKPs)---preserve full model accuracy when unmodified, yet impose heavy computation, ciphertext expansion, and key-management overhead~\cite{hallaji2024decentralized,beltran2023decentralized,blika2025federated}. In wireless DFL, packet loss, peer churn, and asynchronous updates break the synchronous mask-cancellation guarantees of SecAgg and distributed DP, often forcing deployments back toward noisier LDP~\cite{hallaji2024decentralized}. Lightweight cryptographic protection remains practical primarily for tiny auxiliary scalars, such as one-time client entropy uploads~\cite{wu2025advocating}.
+
+\subsubsection{Byzantine-Resilient and Verifiable Primitives}
+Defending against active poisoning without a trusted server requires either Byzantine-resilient local filtering or decentralized auditability. Statistical aggregators such as Krum, Multi-Krum, coordinate-wise Median, and Trimmed Mean discard outlier updates prior to averaging~\cite{hallaji2024decentralized,blika2025federated,salama2023decentralized,wu2025advocating}, whereas DFL-native similarity filters such as BALANCE benchmark neighbor updates directly against each client's own local iterate so incomplete peer graphs need no central reference~\cite{fang2024byzantine}. Blockchained and verifiable DFL schemes complement filtering with miner cross-verification (checking reported sample counts against compute time, optionally backed by Intel SGX), Proof-of-Work (PoW) or committee consensus, and proportional rewards that deter free-riding and single-miner faults at the price of mining and forking delay~\cite{kim2020blockchained,hallaji2024decentralized}.

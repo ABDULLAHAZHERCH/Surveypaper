@@ -1,0 +1,13 @@
+% !TEX root = ../ojcoms.tex
+% Keep IEEEoj headers intact; show only corner page numbers in footers.
+\makeatletter
+\g@addto@macro\ps@headings{%
+  \def\@evenfoot{\hbox to \textwidth{{\rffont\thepage}\hfill}}%
+  \def\@oddfoot{\hbox to \textwidth{\hfill{\rffont\thepage}}}%
+}
+\g@addto@macro\ps@plain{%
+  \def\@evenfoot{\hbox to \textwidth{{\rffont\thepage}\hfill}}%
+  \def\@oddfoot{\hbox to \textwidth{\hfill{\rffont\thepage}}}%
+}
+\pagestyle{headings}
+\makeatother

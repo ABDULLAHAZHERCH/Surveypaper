@@ -2,17 +2,75 @@
 \section{PRIVACY-PRESERVING AND BYZANTINE-RESILIENT WIRELESS FL AND DFL}
 \label{sec:privacy}
 
+Wireless channels change how privacy and security mechanisms fail and how they can be engineered. Cryptographic masks that run cleanly on wired clusters break under packet drops and asynchronous peer churn, whereas uncoded analog interference can either amplify differential privacy or block per-neighbor outlier detection.
+
 \subsection{ALGORITHMIC DIFFERENTIAL PRIVACY AND PARTICIPATION TRADE-OFFS}
-% TODO: NbAFL (optimal T and K-client scheduling), HE/SMC overhead vs. DP/LDP in DFL.
-% Candidate papers: wei2020federated, hallaji2024decentralized, beltran2023decentralized, blika2025federated
+\label{subsec:algo_dp}
+Algorithmic DP decouples privacy accounting from radio propagation by injecting calibrated perturbation directly into clipped model updates. Wei \textit{et al.}~\cite{wei2020federated} formalize this baseline in NbAFL for a centralized system with an honest server and $N$ clients facing external eavesdroppers across $L \le T$ exposed uplink slots and $T$ broadcast downlink rounds. Clients clip weights ($\|\mathbf{w}_i\| \le C$) and add Gaussian noise before uploading; the server appends conditional downlink Gaussian noise only when $T > L\sqrt{N}$ under full participation, or when $T > \epsilon/\gamma$ under $K$-client random scheduling with subsampling amplification.
+
+Closed-form convergence bounds for smooth PL-condition convex objectives in~\cite{wei2020federated} isolate four relationships that reappear throughout wireless privacy design:
+\begin{enumerate}
+    \item Tighter privacy budgets (smaller $\epsilon$) raise injected variance and widen the optimality gap.
+    \item Enlarging the total client pool $N$ improves convergence at fixed $\epsilon$ by diluting per-client sensitivity.
+    \item An optimal communication round count $T^*$ exists, trading additional optimization progress against cumulative DP noise across rounds.
+    \item Under $K$-client random scheduling ($1 < K < N$), an optimal partial participation size $K^*$ outperforms full participation at fixed privacy through subsampling amplification.
+\end{enumerate}
+
+Compared with cryptographic alternatives cataloged in~\cite{hallaji2024decentralized,beltran2023decentralized,blika2025federated}, algorithmic DP avoids the ciphertext expansion, key-distribution cost, and heavy arithmetic of HE, SMC, and ZKPs. Yet two constraints limit direct transfer of NbAFL to wireless DFL. First, NbAFL relies on an honest central server and abstracts away fading, transmit power, and radio deadlines. Second, once the server disappears, every receiving peer becomes a potential inference adversary~\cite{chen2022decentralized}. Meanwhile, as Hallaji \textit{et al.}~\cite{hallaji2024decentralized} report across 20 decentralized schemes, peer dropouts and asynchronous schedules disrupt the synchronized masking required by SecAgg and distributed DP, often forcing DFL deployments back onto Local DP (LDP), where independent per-node noise severely degrades accuracy unless assisted by physical-layer aggregation.
 
 \subsection{WIRELESS CHANNEL-AIDED AND OVER-THE-AIR PRIVACY}
-% TODO: "Privacy for Free" adaptive PA, DP-OTA-FedAvg under sum power/privacy budgets,
-%       and native wireless DP-DFL (DWFL with O(1/sqrt(N)) privacy scaling); RIS/PLS synergies.
-% Candidate papers: liu2021privacy, yan2024overtheair, chen2022decentralized, das2024survey
+\label{subsec:ota_privacy}
+Uncoded analog AirComp alters the privacy--resource relationship by turning inherent receiver AWGN~\eqref{eq:aircomp_mac} into free Gaussian perturbation. Research in this area progresses from centralized power-controlled uplinks~\cite{liu2021privacy,yan2024overtheair} to native serverless wireless DP-DFL~\cite{chen2022decentralized}, with passive RIS beamforming supplying an additional physical-layer lever~\cite{das2024survey}.
+
+\subsubsection{Privacy for Free and Dynamic Power Control}
+Liu and Simeone~\cite{liu2021privacy} study uncoded analog gradient transmission over flat-fading uplinks (comparing orthogonal TDMA/OMA against NOMA AirComp) against an honest-but-curious edge server. Two results reshape wireless DP design. First, spending transmit power on artificial Gaussian perturbation is strictly suboptimal: scaling down analog transmit power achieves the identical $(\epsilon, \delta)$-DP guarantee through receiver AWGN at lower RF energy. Second, below a closed-form $\text{SNR}_{\max}$ threshold (relaxed by larger local dataset sizes $D_k$ and NOMA superposition), full-power uncoded transmission satisfies cumulative $(\epsilon, \delta)$-DP with zero accuracy loss relative to a non-private wireless design, a regime termed ``Privacy for Free.''
+
+Above that SNR threshold, offline KKT/bisection power allocation concentrates RF energy in later iterations because early channel noise decays geometrically at rate $(1 - \mu/L)^{T-t}$. An online heuristic using MMSE Rician-CSI prediction and gradient clipping tracks this offline schedule across time-varying blocks. On synthetic ridge regression and MNIST logistic regression, adaptive NOMA consistently outperforms both OMA and static power control, although NOMA suffers sharper degradation under unequal dataset sizes and the model assumes trusted peers, centralized reception, and small models fitting inside one coherence block.
+
+\subsubsection{Coupled Sum-Power, Scheduling, and Privacy Budgets}
+Real edge deployments also cap total radio energy across training rounds. Yan \textit{et al.}~\cite{yan2024overtheair} analyze DP-OTA-FedAvg over a time-invariant fading MAC with individual peak power ($P_k$), an overall sum transmit power budget $P^{\text{tot}}$ across $I$ aggregation rounds ($E = T/I$ local steps per round), and per-round $(\epsilon_k, \xi)$-DP against an honest-but-curious BS using channel noise alone. For gradient norm bound $G_{\max}$, alignment coefficient $\nu$, and receiver AWGN standard deviation $\sigma$, each scheduled device $k \in \mathcal{K}$ achieves per-round privacy
+\begin{equation}
+    \epsilon_k = \frac{2 G_{\max} \nu}{\sigma}\sqrt{2\ln\!\left(\frac{1.25}{\xi}\right)}.
+    \label{eq:dp_ota_yan}
+\end{equation}
+Equation~\eqref{eq:dp_ota_yan} links radio alignment directly to privacy: tighter $\epsilon_k$ caps $\nu$ from above, while poor channels cap $\nu$ through peak transmit power ($\nu \le \min_{s \in \mathcal{K}} |h_s|\sqrt{P_s}$). Both strongly convex and non-convex convergence bounds expose two coupled levers: enlarging the scheduled set $|\mathcal{K}|$ reduces sampling variance yet drags alignment down toward weaker stragglers, and adding rounds $I$ curbs local model drift while thinning $P^{\text{tot}}$ per round. Proving that the optimal scheduling--alignment pair $(\mathcal{K}^*, \theta^*)$ lies in a closed-form candidate set of size at most $|\mathcal{Q}| + 1$, along with an analytical criterion for when partial scheduling beats full participation, yields clear MNIST accuracy gains over uniform scheduling under severe attenuation ($h_{\min} = 0.1$). Like~\cite{liu2021privacy}, however, the formulation remains centralized, IID, and synchronous.
+
+\subsubsection{Serverless Wireless DP-DFL (DWFL)}
+Among the 16 technical studies examined in this survey, Chen \textit{et al.}~\cite{chen2022decentralized} provide the sole protocol that natively merges serverless wireless DFL, analog MAC power allocation, and formal $(\epsilon, \delta)$-DP. In DWFL, $N$ synchronous workers exchange clipped local parameters ($\|g_k^{(t)}\|_2 \le g_{\max}^{(t)}$) over a single-hop fully connected Gaussian MAC with uniform mixing $W = (\mathbf{1}_N - \mathbf{I})/(N-1)$. Each worker splits its power budget $P_k$ into a signal fraction $\alpha_k$ and an artificial Gaussian noise fraction $\beta_k$ ($\alpha_k + \beta_k \le 1$) under worst-SNR alignment $\sqrt{\alpha_i P_i}|h_i| = c \le \min_j \sqrt{|h_j|^2 P_j}$. Because worker $i$ observes only the analog sum of all $N-1$ peers' signals, artificial perturbations, and channel AWGN $m_i^{(t)}$, per-worker leakage in round $t$ is bounded by
+\begin{equation}
+    \begin{aligned}
+        \epsilon_i &= \frac{2\gamma g_{\max}^{(t)} \sqrt{\min_j |h_j|^2 P_j}}{\sqrt{\sum_{k \neq i} |h_k|^2 \beta_k P_k \sigma^2 + \sigma_m^2}}\sqrt{2\ln\!\left(\frac{1.25}{\delta}\right)} \\
+        &= O\!\left(\frac{1}{\sqrt{N}}\right).
+    \end{aligned}
+    \label{eq:dwfl_privacy}
+\end{equation}
+
+Superposition across $N-1$ concurrent peers therefore amplifies per-worker privacy by $O(1/\sqrt{N})$ compared with orthogonal P2P DP-FL, whose leakage stays $O(1)$ and nearly stalls on CIFAR-10 at $\epsilon = 0.1, N = 10$. DWFL also retains the $O(1/\sqrt{TN})$ non-convex convergence rate of centralized SGD with a leading term independent of $\epsilon$. Contrasting~\eqref{eq:dwfl_privacy} with~\cite{liu2021privacy} clarifies an important design split:~\cite{liu2021privacy} avoids artificial noise altogether by throttling transmit power below the receiver AWGN threshold, whereas DWFL reserves explicit artificial noise power $\beta_k P_k$ so peer-to-peer privacy holds even across high-power regimes ($P \in [20, 80]\text{ dBm}$). Even so, DWFL assumes a static single-hop complete graph with sender-only channel gains, leaving multi-hop D2D topologies, battery constraints, and active poisoning open.
+
+\subsubsection{RIS and Physical-Layer Security Synergies}
+Passive RISs/RIMs offer a complementary radio-layer defense against external eavesdroppers. By shaping direct and reflected propagation jointly, RIS beamforming degrades wiretapper SNR without cryptographic overhead and can counter pilot spoofing~\cite{das2024survey,blika2025federated}. At the same time, equalizing weak channels via RIS phase shifts lifts the worst-SNR floor in~\eqref{eq:dp_ota_yan}--\eqref{eq:dwfl_privacy}, preventing one straggler from collapsing analog alignment. Conversely, STAR-RIMs expose $360^\circ$ propagation footprints to concealed wiretappers, and compromised RIS phase control can introduce active signal-manipulation leakage~\cite{das2024survey}.
 
 \subsection{BYZANTINE-ROBUST AGGREGATION AND BLOCKCHAINED DECENTRALIZATION}
-% TODO: BALANCE similarity filtering in DFL, Krum/Median in WMN DFL, TV-norm/Trimmed-Mean,
-%       and BlockFL latency-optimal PoW consensus & verifiable DFL.
-% Candidate papers: fang2024byzantine, kim2020blockchained, salama2023decentralized,
-%                   wu2025advocating, hallaji2024decentralized
+\label{subsec:byzantine_blockchain}
+Privacy mechanisms assume semi-honest adherence to the protocol, whereas active adversaries corrupt training directly through poisoned weights, free-riding, or ledger forks. Defenses in the corpus split between lightweight local-model filtering and ledger-backed cross-verification.
+
+\subsubsection{Byzantine-Robust Filtering Over Incomplete P2P Graphs}
+Classical Byzantine-robust aggregators such as Krum, Multi-Krum, coordinate-wise Median, and Trimmed Mean rely either on a central aggregator viewing the entire update set or on complete peer graphs with known attacker fractions~\cite{hallaji2024decentralized,blika2025federated}. In decentralized wireless meshes, Salama \textit{et al.}~\cite{salama2023decentralized} evaluate Krum and Median alongside FedAvg on GA-compressed EMNIST CNNs, confirming above 93\% clean accuracy under Slotted ALOHA interference, yet without simulating active attacks. In centralized settings with corrupted labels, Wu \textit{et al.}~\cite{wu2025advocating} similarly pair a Total Variation (TV)-norm regularizer with Trimmed Mean so noisy participating clients do not derail generalization to silent devices.
+
+To defend serverless DFL against full-knowledge Byzantine peers (capable of dispatching distinct poisoned models to different neighbors over arbitrary or time-varying incomplete graphs), Fang \textit{et al.}~\cite{fang2024byzantine} introduce BALANCE. Each benign node $i$ uses its own local intermediate iterate $\mathbf{w}_i^{(t+1/2)}$ as a similarity anchor and accepts neighbor $j$'s update only if
+\begin{equation}
+    \begin{aligned}
+        \left\|\mathbf{w}_i^{(t+1/2)} - \mathbf{w}_j^{(t+1/2)}\right\|_2
+        &\le \gamma \exp\!\big(-\kappa \lambda(t)\big) \\
+        &\quad \times \left\|\mathbf{w}_i^{(t+1/2)}\right\|_2,
+    \end{aligned}
+    \label{eq:balance_filter}
+\end{equation}
+where $\gamma > 0$ sets the initial acceptance radius and $\kappa \lambda(t)$ tightens the filter monotonically as training progresses. Accepted neighbors are then averaged with local weight retention. Requiring no extra communication rounds beyond standard FedAvg, $O(d|\mathcal{N}_i|)$ local work, and no knowledge of graph structure or malicious neighbor ratios, BALANCE proves optimal Byzantine-free convergence rates (linear strongly convex; $O(1/T)$ non-convex) to a neighborhood whenever the benign subgraph remains connected. Across five datasets (synthetic, MNIST, Fashion-MNIST, HAR, CelebA), nine poisoning attacks (including adaptive, LIE, backdoor, and dissensus attacks), 12 static topologies, time-varying graphs with 20\% per-round link loss, extreme non-IID splits, and up to 50\%--80\% attackers, BALANCE outperforms eight baselines including Krum, Trim-mean, Median, FLTrust, UBAR, LEARN, and SCCLIP.
+
+Two wireless integration gaps stand out. First, BALANCE explicitly leaves privacy inference out of scope; adding heavy LDP noise inflates $\|\mathbf{w}_i^{(t+1/2)} - \mathbf{w}_j^{(t+1/2)}\|_2$ and risks false rejection of honest peers under the decaying threshold~\eqref{eq:balance_filter}. Second, BALANCE requires inspecting each neighbor's individual model vector, which works over digital P2P links but is incompatible with uncoded analog AirComp~\eqref{eq:aircomp_mac}, where benign and malicious signals superpose before reception.
+
+\subsubsection{Blockchained Consensus and Verifiable DFL}
+When peer filtering cannot deter free-riding, equivocation, or miner failure, blockchain-backed DFL enforces auditability and proportional incentives~\cite{hallaji2024decentralized,kim2020blockchained}. In BlockFL~\cite{kim2020blockchained}, $N_D$ wireless devices associate with $N_M$ distributed miners over 3GPP LTE Cat. M1 links ($300\text{ kHz}$ bandwidth, $8$--$10\text{ dB}$ SNR), while miners exchange updates and candidate blocks over FDMA links. Miners cross-verify reported sample counts $N_i$ against elapsed computation time (enforceable via Intel SGX), allocate proportional data and mining rewards, and commit global updates via PoW blocks.
+
+Modeling local computation, wireless upload/download, miner cross-verification, PoW mining (mean delay $1/\lambda$), block propagation, and geometric forking restarts, Kim \textit{et al.}~\cite{kim2020blockchained} derive a closed-form latency-optimal block generation rate $\lambda^*$ balancing slow mining against frequent forks. On distributed MSE regression, $\lambda^*$ stays within 1.5\% of the simulated latency minimum; under miner malfunctions, BlockFL achieves lower end-to-end learning latency than vanilla centralized FL ($N_M = 1$) while matching accuracy, and the probability that a malicious miner overtakes the honest chain decays rapidly once a few blocks are linked. Broader verifiable DFL architectures surveyed by Hallaji \textit{et al.}~\cite{hallaji2024decentralized} (including rotating-committee auditing in VFChain, VRF validator selection, and hybrid Multi-Krum, DP, and SecAgg schemes such as Biscotti) extend accountability to both trainers and aggregators. Nonetheless, PoW mining energy, fork latency, verifier bottlenecks, quantity-based (rather than data-quality-aware) rewards~\cite{kim2020blockchained}, and inference exposure from on-chain model updates remain unresolved barriers for energy-constrained wireless edge devices.
