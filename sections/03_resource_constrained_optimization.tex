@@ -2,24 +2,112 @@
 \section{RESOURCE-CONSTRAINED OPTIMIZATION IN WIRELESS FL AND DFL}
 \label{sec:resource}
 
-Radio bandwidth, transmit power, local CPU energy, and fading links constrain how fast distributed models converge. Early wireless FL optimization frameworks addressed these limits under centralized BS orchestration, whereas newer DFL designs rethink scheduling, beamforming, and topology control without a central aggregator.
+Radio bandwidth, transmit power, local CPU energy, and fading links limit distributed convergence speed. Fig.~\ref{fig:resource_taxonomy} organizes the four optimization levers examined across the corpus alongside their reported reductions, while Table~\ref{tab:resource_solvers} compares each study's decision variables, solver decomposition, complexity, and serverless transferability limits.
+
+\begin{figure*}[t]
+    \centering
+    \includegraphics[width=\textwidth]{figures/fig_resource_opt_taxonomy.pdf}
+    \caption{Resource-constrained optimization across wireless FL and DFL. (a) Four-branch taxonomy linking radio/compute levers, core optimization methods, and control-plane scope across~\cite{chen2021joint,yang2021energy,liu2021reconfigurable,das2024survey,alabiad2023decentralized,zhang2026decentralized,zhai2024decentralized,li2026decentralized,xie2024decentralized,salama2023decentralized,wu2025advocating}. (b) Paper-reported energy, latency, round, and model-size reductions annotated against each source paper's own baseline.}
+    \label{fig:resource_taxonomy}
+\end{figure*}
+
+\begin{table*}[t]
+    \centering
+    \caption{Resource-Constrained Optimization Formulations, Solvers, Complexities, and Serverless Transferability Limits}
+    \label{tab:resource_solvers}
+    \scriptsize
+    \setlength{\tabcolsep}{3pt}
+    \renewcommand{\arraystretch}{1.14}
+    \begin{tabular}{>{\raggedright\arraybackslash}p{2.20cm}>{\raggedright\arraybackslash}p{2.85cm}>{\raggedright\arraybackslash}p{2.25cm}>{\raggedright\arraybackslash}p{3.10cm}>{\raggedright\arraybackslash}p{2.50cm}>{\raggedright\arraybackslash}p{2.95cm}}
+        \hline
+        \textbf{Work (Class)} & \textbf{Objective \& Constraints} & \textbf{Decision Variables} & \textbf{Solver / Decomposition} & \textbf{Complexity \& Control} & \textbf{Serverless Transfer Limit} \\
+        \hline
+        Chen \textit{et al.}~\cite{chen2021joint} (CFL) &
+        Min. FL loss gap; delay $\le \gamma_T$, energy $\le \gamma_E$, 1 RB/user, PER~\eqref{eq:per_model} &
+        User selection, RB assignment, transmit power &
+        Closed-form power + Hungarian bipartite matching &
+        $O(U^2 R)$; central BS with global CSI &
+        Unilateral D2D drops break $\mathbf{W}^{(t)}$ symmetry; static offline match \\
+        Yang \textit{et al.}~\cite{yang2021energy} (CFL) &
+        Min. total CPU + UL energy~\eqref{eq:energy_min_yang}; completion time $\le T$, BW $\le B$ &
+        $\mathbf{t}, \mathbf{b}, \mathbf{f}, \mathbf{p}$, local accuracy $\eta$ &
+        Bisection init. + alternating Dinkelbach and closed-form KKT &
+        $O(L_{\text{it}}SK)$; central BS &
+        Error-free Shannon links; ignores DL/RX energy and interference \\
+        Liu \textit{et al.}~\cite{liu2021reconfigurable} (CFL) &
+        Min. unified selection--AirComp distortion~\eqref{eq:ris_metric}; power $P_0$, $b$-bit RIS &
+        Selected set $\mathcal{M}$, beamformer $\mathbf{f}$, RIS phases $\boldsymbol{\theta}$ &
+        Alternating Gibbs sampling + SCA Lagrange duality &
+        $O(J_{\max}I_{\max}M^4)$; central BS + RIS ctrl &
+        Central phase orchestration; IID strongly convex assumptions \\
+        Al-Abiad \textit{et al.}~\cite{alabiad2023decentralized} (D2D DFL) &
+        Min. CPU + D2D TX energy; deadline $T_{\max}$, finite RRBs, CPU cap &
+        Clusters (CH/BD), spatial RRB reuse, CPU $f_i$ &
+        Conflict-graph MWIS + greedy clustering + closed-form $f_i$ &
+        $O(|\mathcal{F}|^2 + N N_{\text{avg}} + NZ)$; BS ctrl plane &
+        No convergence proof; still needs central BS for CSI and clustering \\
+        Zhang \textit{et al.}~\cite{zhang2026decentralized} (EH DFL) &
+        Min. long-term loss under solar causality~\eqref{eq:energy_causality}, FSMC, and PER~\eqref{eq:per_model} &
+        Node activation and discrete D2D power levels &
+        Finite-horizon multi-agent MDP via 2-hop Policy Iteration &
+        $O(D^R)$ opt. gap; $O(d^2)$ tabular Q; fully DFL &
+        Tabular Q grows as $O(d^2)$ in dense graphs; offline re-solve on shifts \\
+        Zhai \textit{et al.}~\cite{zhai2024decentralized} (MIMO DFL) &
+        Min. non-convex bound in $\delta(\mathbf{W})$ and AirComp MSE; power caps &
+        Multicast TX beamformers, RX combiners, $\mathbf{W}$ &
+        AO: QCQP dual TX, closed-form MMSE RX, convex interior-point $\mathbf{W}$ &
+        $O(M^7)$ for $\mathbf{W}$; global CSI and clock sync &
+        Static graph, ideal IBFD self-interference cancellation, no CPU energy \\
+        Li \textit{et al.}~\cite{li2026decentralized} (Mobile DFL) &
+        Min. $\tilde{\Gamma}((1{-}\alpha)\psi{+}\alpha e)$~\eqref{eq:dfl_tl_minlp}; 20 MHz BW, power, CPU caps &
+        Dynamic $\mathbf{W}^{(t)}$, FDMA $b_{ij}$, power $p_{ij}$, CPU $f_i$ &
+        KKT primal-dual BW/CPU, CVX power, Topo-Aware Frank--Wolfe &
+        $O(1/s)$ FW rate; $O(ncK)$ prototypes; serverless &
+        Stationary spectral-gap proof weakens on deep disconnect; benign nodes \\
+        Xie \textit{et al.}~\cite{xie2024decentralized} (Async DFL) &
+        Min. async delay $\Gamma = \Gamma_W + \Gamma_T$; 10 MHz BW, 16-bit quant. &
+        Sub-band widths $B_i$, SINR trigger $\gamma$ &
+        Shapley--Folkman ($2/I$), SINR scheduling, closed-form KKT BW &
+        Closed-form KKT; grid search for $\gamma$; serverless &
+        $2/I$ duality reduction assumes IID data and uniform GPU delay \\
+        Salama \textit{et al.}~\cite{salama2023decentralized} (WMN DFL) &
+        Cut CNN payload under Slotted ALOHA ($p{=}0.3$) PPP interference &
+        Pruned CNN filters and dense units &
+        Stochastic-geom. $p_{\text{succ}}$ + Genetic Algorithm (GA) pruning &
+        Offline GA pruning; uncoordinated MAC &
+        13.8\% diffusion lag; high density $\lambda$ degrades accuracy; no power opt. \\
+        Wu \textit{et al.}~\cite{wu2025advocating} (CFL OOD) &
+        Min. OOD gap for silent clients ($K \le M \le N$); non-IID churn &
+        Aggregation weights $\alpha_i$, active subset $\mathcal{K}$ &
+        Max-Entropy weighting + Minimax Similarity / Quickhull selection &
+        1-time scalar entropy; central coordinator &
+        Centralized selection; Quickhull degrades on deep ResNet-18 models \\
+        \hline
+    \end{tabular}
+\end{table*}
 
 \subsection{TRANSFERABLE FOUNDATIONS FROM CENTRALIZED WIRELESS FL}
 \label{subsec:cfl_baselines}
-Three centralized wireless FL lines of work establish analytical tools that carry over, partially and with caveats, to decentralized networks: packet-error-aware OFDMA allocation, joint compute--communication energy minimization, and RIS-enabled AirComp co-design.
+Centralized wireless FL studies establish analytical machinery for packet errors, energy--latency balancing, and RIS AirComp, though each hits sharp limits when the BS disappears (Table~\ref{tab:resource_solvers}).
 
 \subsubsection{Packet-Error-Aware OFDMA Resource Allocation}
-Ignoring channel decoding errors overstates wireless convergence speed. Chen \textit{et al.}~\cite{chen2021joint} embed the exponential SINR packet error rate~\eqref{eq:per_model} directly into a strongly convex FL convergence bound, demonstrating that partial client selection and unrecovered uplink packet drops create a non-vanishing optimality gap. To tighten this bound under per-round delay ($\le \gamma_T$), compute-plus-uplink energy ($\le \gamma_E$), peak transmit power, and single-RB orthogonality constraints, the authors decouple the resulting mixed-integer nonlinear program (MINLP) into closed-form transmit power control followed by optimal $O(U^2 R)$ Hungarian bipartite matching between $U$ users and $R$ uplink RBs. On synthetic linear regression and MNIST, joint learning--radio allocation raises identification accuracy by 1.4\%--4.1\% over random or FL-agnostic baselines, with theoretical bounds matching simulation within 9\%.
-
-Moving this formulation to serverless DFL exposes two structural limits. Bipartite user--RB matching requires a single BS with global CSI, and static per-round allocations cannot track mobile D2D links. Equally important, dropping corrupted packets in a star network merely changes the effective sample weight at the BS, whereas one-sided packet loss on a D2D edge breaks symmetry in $\mathbf{W}^{(t)}$ and biases consensus toward better-connected nodes~\cite{zhang2026decentralized}.
+Chen \textit{et al.}~\cite{chen2021joint} embed the waterfall PER~\eqref{eq:per_model} directly into strongly convex convergence analysis, proving that unrecovered uplink drops leave a permanent optimality gap. Closed-form power control paired with $O(U^2 R)$ Hungarian user--RB matching lifts MNIST and linear-regression accuracy by 1.4\%--4.1\% over FL-agnostic allocations, matching theory within 9\%. Moving this solver to wireless DFL stalls on two fronts: bipartite matching demands global BS CSI, and unilateral D2D packet drops break symmetry in $\mathbf{W}^{(t)}$ rather than merely reweighting BS samples~\cite{zhang2026decentralized}.
 
 \subsubsection{Joint Compute--Communication Energy Minimization}
-Minimizing energy under a wall-clock deadline requires balancing local computation against wireless transmission rounds. Yang \textit{et al.}~\cite{yang2021energy} model single-cell FDMA FL using Distributed Approximate Newton (DANE)-based local gradient descent, where a tunable local accuracy $\eta \in (0,1)$ sets both local iteration count ($v\log_2(1/\eta)$) and global rounds ($a/(1-\eta)$). Proving convexity of completion-time feasibility in $\eta$ yields a globally optimal bisection initializer; an alternating solver of linear complexity $O(L_{\text{it}}SK)$ then jointly optimizes $\eta$ (via Dinkelbach's method), local CPU frequencies, transmission times, FDMA bandwidths, and transmit powers. Across BlogFeedback and digit-shard benchmarks, this joint allocation cuts total energy by up to 59.5\% relative to random selection (53.9\% over fixed-$\eta$ FDMA and 12.8\% over equal-bandwidth FDMA) and shortens completion time by up to 27.3\% relative to TDMA.
-
-Two simplifications restrict direct reuse in wireless DFL: links are treated as error-free Shannon pipes without interference or PER, and downlink broadcast time and energy are neglected. In D2D DFL, every device pays both transmit and receive radio costs over shared spectrum, shifting the energy optimum toward spatial reuse and local relaying~\cite{alabiad2023decentralized,li2026decentralized}.
+Trading local computation against uplink rounds under a global deadline $T$ leads Yang \textit{et al.}~\cite{yang2021energy} to formulate single-cell FDMA energy minimization over DANE local gradient descent, where local accuracy $\eta \in (0,1)$ sets $I_k = v\log_2(1/\eta)$ local iterations and $I_0 = a/(1-\eta)$ global rounds:
+\begin{equation}
+    \begin{aligned}
+        \min_{\mathbf{t},\mathbf{b},\mathbf{f},\mathbf{p},\eta}\;&
+        \frac{a}{1-\eta}\sum_{k=1}^{K}\!\left(\kappa A_k \log_2(1/\eta) f_k^2 + t_k p_k\right) \\
+        \text{s.t.}\;& \frac{a}{1-\eta}\!\left(\frac{A_k \log_2(1/\eta)}{f_k} + t_k\right) \le T,\quad \forall k, \\
+        & t_k b_k \log_2\!\left(1 + \frac{g_k p_k}{N_0 b_k}\right) \ge s,\quad \sum_{k=1}^{K} b_k \le B,
+    \end{aligned}
+    \label{eq:energy_min_yang}
+\end{equation}
+with $A_k = v C_k D_k$ and per-user caps $0 \le f_k \le f_k^{\max}$, $0 \le p_k \le p_k^{\max}$, and $0 \le \eta \le 1$. Globally optimal bisection initialization plus linear-complexity $O(L_{\text{it}}SK)$ Dinkelbach alternation trims total energy by up to 59.5\% versus random selection (53.9\% over fixed-$\eta$ FDMA; 12.8\% over equal bandwidth) and cuts completion time by 27.3\% versus TDMA (Fig.~\ref{fig:resource_taxonomy}(b)). Error-free Shannon links and neglected downlink reception still bar direct D2D reuse, because wireless DFL peers pay both transmit and receive RF energy~\cite{alabiad2023decentralized,li2026decentralized}.
 
 \subsubsection{RIS-Enabled Over-the-Air Co-Design}
-Uncoded analog AirComp eliminates orthogonal bandwidth scaling, yet forces all aligned transmitters to match the weakest effective channel gain. Passive RISs relieve this straggler bottleneck by steering reflected paths constructively toward the receiver~\cite{liu2021reconfigurable,das2024survey}. Liu \textit{et al.}~\cite{liu2021reconfigurable} show that under smooth strongly convex losses and unequal dataset sizes $K_m$, both the convergence rate and asymptotic optimality gap of RIS-assisted OTA FL depend monotonically on a single parameter-free metric combining selection bias and AirComp distortion:
+Passive RISs offset near--far stragglers in analog AirComp by equalizing weak propagation paths~\cite{liu2021reconfigurable,das2024survey}. Liu \textit{et al.}~\cite{liu2021reconfigurable} collapse selection bias and AirComp distortion for unequal dataset sizes $K_m$ into one parameter-free metric,
 \begin{equation}
     \begin{aligned}
         d(\mathcal{M}, \mathbf{f}, \boldsymbol{\theta}) &=
@@ -29,51 +117,49 @@ Uncoded analog AirComp eliminates orthogonal bandwidth scaling, yet forces all a
     \end{aligned}
     \label{eq:ris_metric}
 \end{equation}
-where $\mathcal{M}$ is the selected device set, $K = \sum_{m=1}^{M} K_m$, $\mathbf{f}$ is the unit-norm receive beamformer, and $\mathbf{h}_m(\boldsymbol{\theta})$ is the direct-plus-cascaded RIS channel under phase vector $\boldsymbol{\theta}$. Alternating Gibbs sampling (for binary selection) with Successive Convex Approximation (SCA) and Lagrange duality (for $\mathbf{f}$ and $\boldsymbol{\theta}$) lowers per-iteration complexity from $O(I_{\max}(N^6 + L^6))$ for difference-of-convex matrix lifting to $O(J_{\max}I_{\max}M^4)$. On IID Fashion-MNIST under severe two-cluster near--far attenuation, this co-design approaches error-free accuracy using far fewer RIS elements ($L \ge 10$--$30$) and tolerates $b \ge 3$-bit phase quantization. Das \textit{et al.}~\cite{das2024survey} situate such passive beamforming within a broader 6G RIM stack spanning FL-based channel estimation, multi-RIM FDMA resource allocation, and wireless power transfer (WPT/SWIPT). Even so, both works rely on centralized BS phase orchestration and IID assumptions; extending RIS phase control to serverless D2D consensus graphs remains unexplored.
+where $\mathcal{M}$ is the selected set, $K = \sum_{m=1}^{M} K_m$, $\mathbf{f}$ is the unit-norm combiner, and $\mathbf{h}_m(\boldsymbol{\theta})$ is the direct-plus-cascaded RIS channel. Gibbs selection paired with SCA duality slashes per-iteration complexity from $O(I_{\max}(N^6 + L^6))$ to $O(J_{\max}I_{\max}M^4)$, matching error-free Fashion-MNIST accuracy at $L \ge 10$--$30$ elements and $b \ge 3$-bit phase quantization. Das \textit{et al.}~\cite{das2024survey} broaden passive beamforming to FL-based channel estimation, multi-RIM FDMA allocation, and WPT/SWIPT, yet BS-driven phase control and IID proofs leave serverless D2D RIS graphs open.
 
 \subsection{ENERGY-EFFICIENT AND ENERGY-HARVESTING WIRELESS DFL}
 \label{subsec:eh_dfl}
-Native wireless DFL frameworks address energy scarcity through two contrasting designs: spatial spectrum reuse via overlapped D2D clusters~\cite{alabiad2023decentralized}, and fully decentralized Markov decision control for energy-harvesting IoT nodes~\cite{zhang2026decentralized}.
+Native wireless DFL attacks battery scarcity through two distinct paths: spatial RRB reuse across overlapped D2D clusters~\cite{alabiad2023decentralized} and decentralized MDP control under stochastic solar harvesting~\cite{zhang2026decentralized}.
 
 \subsubsection{Overlapped D2D Clustering and Spatial Reuse (FL-EOCD)}
-Al-Abiad \textit{et al.}~\cite{alabiad2023decentralized} keep model aggregation strictly decentralized over half-duplex D2D links ($900\text{ m}$ cell, $400\text{ m}$ D2D range) while retaining a BS control plane for scheduling. Devices form overlapped clusters managed by Cluster Heads (CHs) and linked across cluster boundaries by Bridge Devices (BDs), which subtract previously relayed weights to avoid duplicate averaging. Because non-adjacent clusters operate outside mutual interference range, orthogonal $2\text{ MHz}$ RRBs can be reused spatially across clusters.
-
-Minimizing total compute and D2D transmission energy under a global latency deadline $T_{\max}$ produces an NP-hard MINLP. FL-EOCD decomposes the problem into conflict-graph Minimum-Weight Independent Set (MWIS) scheduling with greedy cluster formation (complexity $O(|\mathcal{F}|^2 + N N_{\text{avg}} + NZ)$) followed by closed-form CPU frequency allocation. On non-IID MNIST (two labels per device), spatial RRB reuse lifts the number of scheduled devices by over 25\% when devices outnumber RBs ($N > Z$). Total energy drops by roughly 55\% compared with star FL and 30\%--35\% compared with HFL, while wall-clock FL time falls by 30\%--35\% against star FL and 50\% against HFL. Accuracy incurs only a 3--5 round delay around 80\% before reaching parity above 93\%--96\%. Two caveats remain: FL-EOCD provides no analytical convergence proof and still depends on a central BS to gather CSI and assign clusters.
+Al-Abiad \textit{et al.}~\cite{alabiad2023decentralized} confine all model averaging to half-duplex D2D clusters ($900\text{ m}$ cell, $400\text{ m}$ D2D range) linked by Bridge Devices that cancel duplicate relays, while non-adjacent clusters reuse $2\text{ MHz}$ RRBs spatially. Solving the deadline-constrained MINLP via conflict-graph MWIS scheduling and closed-form CPU scaling (Table~\ref{tab:resource_solvers}) schedules over 25\% more nodes when $N > Z$, slashes energy by roughly 55\% versus star FL (30\%--35\% versus HFL), and cuts FL duration by 30\%--35\% versus star FL (50\% versus HFL) with only a 3--5 round lag around 80\% non-IID MNIST accuracy before passing 93\%--96\%. Even so, FL-EOCD omits a convergence proof and keeps a central BS control plane for CSI and cluster assignment.
 
 \subsubsection{Decentralized Energy-Harvesting Control (Two-Hop MDP)}
-Battery-free or solar-powered IoT nodes cannot assume static energy budgets. Zhang \textit{et al.}~\cite{zhang2026decentralized} remove both the central FL server and any central radio controller, modeling connected D2D nodes with finite rechargeable batteries, stochastic ambient energy arrivals, FSMC Rayleigh fading, neighbor co-channel interference, and SINR-dependent exponential PER~\eqref{eq:per_model}. Their non-convex convergence bound isolates persistent error from partial device activation and D2D packet drops, motivating a finite-horizon multi-agent Markov Decision Process (MDP) over device participation and discrete transmit power levels subject to strict energy causality~\eqref{eq:energy_causality}.
-
-Exact global policy iteration suffers exponential state--action blowup. Exploiting spatial decay of interference across the peer graph, the authors construct a fully decentralized two-hop Policy Iteration algorithm: offline Bellman recursion averages local Q-values across two-hop neighborhoods using multiplicative weight updates, converging geometrically at $O(D^R)$ toward the centralized optimal policy, while online execution reduces to lightweight table lookup. Driven by real solar irradiance traces on Fashion-MNIST (CNN) and CIFAR-10 (ResNet-18), two-hop decentralized control tracks centralized optimal policy iteration closely and outperforms myopic SCA and one-hop control (84.2\% vs. 75.9\% IID; 79.9\% vs. 65.2\% under $\text{Dir}(0.8)$ non-IID). The primary scalability ceiling is memory and recomputation: tabular two-hop Q-functions grow as $O(d^2)$ with node degree in dense graphs and require offline re-solving whenever topology, channel, or harvesting statistics shift.
+Zhang \textit{et al.}~\cite{zhang2026decentralized} remove both the FL server and any central radio controller for solar-powered IoT nodes governed by FSMC Rayleigh fading, co-channel interference, exponential PER~\eqref{eq:per_model}, and strict battery causality~\eqref{eq:energy_causality}. Exploiting spatial interference decay, offline two-hop Policy Iteration averages local Q-values across two-hop neighborhoods via multiplicative weights to achieve geometric $O(D^R)$ optimality against centralized control, leaving lightweight table lookup online. On Fashion-MNIST and CIFAR-10 driven by real solar traces, two-hop control beats myopic SCA and one-hop baselines (84.2\% vs. 75.9\% IID; 79.9\% vs. 65.2\% under $\text{Dir}(0.8)$ non-IID), though $O(d^2)$ tabular Q-storage and offline re-solving choke on dense, non-stationary graphs.
 
 \subsection{OVER-THE-AIR COMPUTATION AND MIMO CONSENSUS IN DFL}
 \label{subsec:mimo_aircomp}
-Combining multi-antenna arrays with analog superposition removes the sequential relay bottleneck of half-duplex D2D links. Zhai \textit{et al.}~\cite{zhai2024decentralized} formulate MIMO Over-the-Air DFL (MIMO OA-DFL), where devices equipped with $N_T$ transmit and $N_R$ receive antennas operate in in-band full-duplex (IBFD) mode over block-fading Rayleigh MIMO channels to realize simultaneous analog mixing~\eqref{eq:dfl_consensus}--\eqref{eq:aircomp_mac}.
-
-Their non-convex convergence analysis reveals monotonic dependence on both wireless AirComp MSE matrices and the spectral mixing parameter $\delta(\mathbf{W})$ of the symmetric doubly stochastic matrix $\mathbf{W}$. Each round solves a joint communication--learning problem via Alternating Optimization: multicast transmit beamformers under per-device power caps are updated through quadratically constrained quadratic program (QCQP) duality, receive combiners admit closed-form MMSE solutions, and $\mathbf{W}$ is refined via convex interior-point optimization.
-
-Evaluated on class-disjoint non-IID MNIST across $M = 30$ devices, simultaneous full-duplex AirComp cuts communication latency by $30\times$ relative to sequential AirComp and $2\times$ relative to centralized FL. More subtly, MIMO OA-DFL exposes an inverse \textit{topology--antenna trade-off}: when antennas are scarce, sparser graphs reduce multi-link interference and AirComp NMSE, improving both average and worst-case accuracy; once antenna degrees of freedom grow ample, denser topologies lower $\delta(\mathbf{W})$ without raising distortion, lifting worst-device accuracy. Practical deployment faces steep prerequisites, however: static topology, global CSI, tight network-wide clock synchronization, ideal IBFD self-interference cancellation, $O(M^7)$ mixing-matrix optimization complexity, and unmodeled local compute energy.
+Zhai \textit{et al.}~\cite{zhai2024decentralized} eliminate sequential half-duplex relaying in MIMO OA-DFL by running in-band full-duplex (IBFD) multi-antenna transceivers over Rayleigh block fading to perform simultaneous analog consensus~\eqref{eq:dfl_consensus}--\eqref{eq:aircomp_mac}. Alternating Optimization updates multicast QCQP beamformers, closed-form MMSE combiners, and convex mixing weights $\mathbf{W}$ to curb AirComp MSE and spectral parameter $\delta(\mathbf{W})$ (Table~\ref{tab:resource_solvers}). On class-disjoint non-IID MNIST ($M = 30$), simultaneous AirComp cuts communication delay $30\times$ below sequential AirComp and $2\times$ below CFL (Fig.~\ref{fig:resource_taxonomy}(b)). The study also exposes an inverse \textit{topology--antenna trade-off}: sparser graphs minimize interference NMSE when antennas are scarce, while denser graphs lower $\delta(\mathbf{W})$ and lift worst-device accuracy once antenna degrees of freedom grow ample. Static graphs, global CSI, tight clock sync, ideal IBFD self-interference cancellation, $O(M^7)$ mixing complexity, and unmodeled compute energy remain hard deployment barriers.
 
 \subsection{TIME-VARYING TOPOLOGIES, ASYNCHRONY, AND MESH INTERFERENCE}
 \label{subsec:dynamic_async_mesh}
-Real wireless edge graphs rarely remain static, synchronous, or interference-free. Three recent DFL frameworks target mobility, asynchrony, and random-access contention directly.
+Mobility, straggler waiting, and contention-based MACs break static synchronous DFL assumptions across three targeted frameworks (Table~\ref{tab:resource_solvers}).
 
 \subsubsection{Dynamic Mobile Topology Learning (DFL-TL)}
-Device mobility rewires $\mathcal{E}^{(t)}$ continuously in mobile ad hoc networks (MANETs). Li \textit{et al.}~\cite{li2026decentralized} propose DFL-TL for mobile devices over $300\text{ m}$ neighborhoods with intermittent D2D FDMA links ($p \in \{0.3, 0.5, 0.7\}$). To jointly track graph mixing speed and non-IID data skew without exchanging full $d$-dimensional gradients, DFL-TL defines a neighborhood heterogeneity metric $\tilde{\Gamma}$ combining SLEM $\rho(\mathbf{W}^{(t)})$ with inter-device divergence estimated from compact class-level prototypes (communication complexity $O(n \cdot c \cdot K)$, independent of model size $d$).
-
-A one-round MINLP minimizes $\tilde{\Gamma}\cdot((1-\alpha)\psi + \alpha e)$ trading worst-case compute-plus-communication latency $\psi$ against total energy $e$, subject to bandwidth ($20\text{ MHz}$), per-device power, and CPU frequency caps. Decomposing the problem into KKT primal-dual bandwidth and CPU allocation, convex power control, and Topology-Aware Frank--Wolfe updates with doubly stochastic projection ($O(1/s)$ convergence) achieves roughly 2.6\% higher accuracy on HAR, $3\times$ fewer rounds to surpass 80\% on PAMAP2, and nearly $4\times$ lower energy than DFedAvg at target loss 0.1, reaching approximately 94\% accuracy with ResNet-18. Its convergence proof still relies on stationary spectral-gap assumptions that can weaken under sustained disconnection or battery exhaustion, and all peers are assumed benign.
+To track moving $300\text{ m}$ D2D neighborhoods ($p \in \{0.3, 0.5, 0.7\}$) without exchanging full $d$-dimensional gradients, Li \textit{et al.}~\cite{li2026decentralized} combine SLEM $\rho(\mathbf{W}^{(t)})$ with class-prototype divergence ($O(n \cdot c \cdot K)$ communication) into a heterogeneity metric $\tilde{\Gamma}$ and solve the one-round MINLP
+\begin{equation}
+    \begin{aligned}
+        \min_{\mathbf{W}\in\mathcal{W},\,b_{ij},\,p_{ij},\,f_i}\;&
+        \tilde{\Gamma}\cdot\big((1-\alpha)\psi + \alpha e\big) \\
+        \text{s.t.}\;& 0 \le \sum_{j \in \mathcal{N}_i} b_{i,j} \le B,\;\;
+        0 \le \sum_{j \in \mathcal{N}_i} p_{i,j} \le P_i^{\max}, \\
+        & f_i^{\min} \le f_i \le f_i^{\max},\quad 0 \le \rho < 1, \\
+        & a_{i,j} \in \{0,1\},\quad \forall i,j \in \mathcal{V},
+    \end{aligned}
+    \label{eq:dfl_tl_minlp}
+\end{equation}
+trading worst-case latency $\psi$ against total energy $e$ over a $20\text{ MHz}$ FDMA budget. Decoupling~\eqref{eq:dfl_tl_minlp} into KKT bandwidth/CPU allocation, CVX power control, and $O(1/s)$ Topology-Aware Frank--Wolfe mixing delivers 2.6\% higher HAR accuracy, $3\times$ fewer rounds to pass 80\% on PAMAP2, nearly $4\times$ lower energy than DFedAvg at loss 0.1, and approximately 94\% ResNet-18 accuracy. Stationary spectral-gap proofs weaken under prolonged link outages, and benign peers are assumed throughout.
 
 \subsubsection{Asynchronous Large-Scale IoT Parameter Sharing}
-Waiting for the slowest fading link wastes airtime in dense IoT cells. Xie \textit{et al.}~\cite{xie2024decentralized} design an asynchronous multi-branch DFL scheme (maintaining local and shared parameter branches with 16-bit quantization) over homogeneous PPP Voronoi networks subject to Rayleigh block fading, path loss ($\alpha = 4$), out-of-cell interference, and orthogonal sub-bands ($\sum B_i \le 10\text{ MHz}$). Applying the Shapley--Folkman lemma bounds the normalized duality gap by $2/I$ under uniform data partitions, proving the distributed objective becomes progressively less non-convex as device count $I$ grows.
-
-Their asynchronous gradient-projection analysis establishes an $O(1/(IJ))$ convergence rate whose error penalty scales quadratically as $\Gamma^2$ in the bounded total delay $\Gamma = \Gamma_W + \Gamma_T$ (combining SINR-threshold waiting time $\Gamma_W$ and transmission time $\Gamma_T$). Pairing SINR-threshold scheduling ($\text{SINR}_{j,i} > \gamma$, with $\gamma = 0\text{ dB}$ balancing waiting against link rate) with closed-form KKT min-delay bandwidth allocation outperforms FedAv, AdaFL, FedAP, FedSA, and uniform bandwidth splits on MNIST and CIFAR-10. Extending the $2/I$ duality-gap reduction beyond uniform IID partitions and homogeneous compute latencies, and replacing grid search for $\gamma$, remain open.
+Xie \textit{et al.}~\cite{xie2024decentralized} drop global synchronization barriers over homogeneous PPP Voronoi cells ($\alpha = 4$, $10\text{ MHz}$ orthogonal sub-bands, 16-bit quantization) using multi-branch local and shared updates. Applying the Shapley--Folkman lemma bounds the normalized duality gap by $2/I$ under uniform partitions, while asynchronous gradient projection achieves an $O(1/(IJ))$ rate penalized quadratically ($\Gamma^2$) by waiting-plus-transmission staleness $\Gamma = \Gamma_W + \Gamma_T$. Pairing SINR-threshold triggers ($\gamma = 0\text{ dB}$) with closed-form KKT min-delay bandwidth beats FedAv, AdaFL, FedAP, FedSA, and equal splits on MNIST and CIFAR-10, though non-IID duality bounds, heterogeneous GPU times, and grid-free $\gamma$ tuning stay open.
 
 \subsubsection{Random-Access Interference in Wireless Mesh Networks}
-When uncoordinated edge nodes share contention-based MACs, topology density itself becomes a radio bottleneck. Salama \textit{et al.}~\cite{salama2023decentralized} analyze one-hop PPP wireless mesh networks ($500\text{ m}$ disk, $200\text{ m}$ link radius) running Slotted ALOHA ($p = 0.3$) over Rayleigh fading channels. Using the Laplace transform of aggregate co-channel interference, they derive closed-form transmission success probability $p_{\text{succ}}$ and embed it into a FedML/PyTorch WMN simulator. On EMNIST at density $\lambda = 0.01$, WMN DFL reaches 97.59\% accuracy at 200 epochs versus 98.92\% for CFL, paying a 13.8\% diffusion-delay overhead to reach 95\%. Raising device density $\lambda$ intensifies interference and packet loss, reversing accuracy gains. This MAC-layer result echoes the connectivity-versus-interference tension seen in MIMO OA-DFL~\cite{zhai2024decentralized}.
+Over uncoordinated one-hop PPP meshes ($500\text{ m}$ disk, $200\text{ m}$ link radius) running Slotted ALOHA ($p = 0.3$), Salama \textit{et al.}~\cite{salama2023decentralized} derive closed-form transmission success $p_{\text{succ}}$ via the interference Laplace transform. On EMNIST at $\lambda = 0.01$, WMN DFL reaches 97.59\% versus 98.92\% for CFL at a 13.8\% diffusion-delay penalty to 95\%, yet raising density $\lambda$ intensifies co-channel collisions and reverses accuracy—mirroring the interference ceiling of MIMO OA-DFL~\cite{zhai2024decentralized}.
 
 \subsection{PARTIAL PARTICIPATION, COMPRESSION, AND NON-PARTICIPATING GENERALIZATION}
 \label{subsec:compression_silent}
-Limited bandwidth and intermittent energy leave two levers for keeping wireless DFL feasible: shrinking each transmitted model and training models that generalize beyond the active device subset.
+When radio airtime and batteries stay tight, networks either trim payload bits or train models that generalize to excluded nodes. GA-based CNN filter pruning in~\cite{salama2023decentralized} cuts model size roughly in half while keeping EMNIST accuracy above 93\% under FedAvg, Median, and Krum; 16-bit quantization~\cite{xie2024decentralized} and QSGD/sparsification~\cite{beltran2023decentralized,lim2020federated} lower RF energy similarly, though aggressive compression worsens non-IID drift and outlier thresholds.
 
-On the payload side, Salama \textit{et al.}~\cite{salama2023decentralized} apply Genetic Algorithm (GA)-based pruning to CNN filters and dense layers, cutting model size roughly in half while sustaining above 93\% EMNIST accuracy across FedAvg, Median, and Krum aggregators. Quantization (16-bit in~\cite{xie2024decentralized}, and QSGD/sparsification cataloged in~\cite{beltran2023decentralized,lim2020federated}) similarly lowers transmission airtime and transmit energy, though aggressive compression interacts adversely with non-IID consensus drift and Byzantine outlier bounds.
-
-On the participation side, straggler exclusion, energy causality, and link outages systematically filter out weak-channel devices~\cite{chen2021joint,zhang2026decentralized}. In 6G RIM networks, Das \textit{et al.}~\cite{das2024survey} frame this split as Expanded FL (EFL), where $K_1$ active UEs train a model reused by $K_2$ unseen inference UEs to curb pilot and upload load, demonstrated on DeepMIMO ($K_1 = 5$ of $K = 10$ UEs) with modest NMSE trade-off. Treating abstention under severe non-IID skew rigorously, Wu \textit{et al.}~\cite{wu2025advocating} prove three VC-dimension information-theoretic out-of-distribution (OOD) generalization bounds for non-participating (silent) clients ($K \le M \le N$). They pair Maximum Entropy Aggregation ($\alpha_i \propto \exp(\hat{H}_i)$, requiring only a one-time scalar entropy upload) with diversity-seeking Minimax Gradient Similarity and Convex Hull (Quickhull) client selectors. Across five datasets (EMNIST-10, CIFAR-10, Shakespeare, CIFAR-100, and NICO Animal) with 40 participating and 60 silent clients, their approach outperforms nine baselines on both in-distribution and OOD accuracy. Translating entropy-weighted OOD generalization from a central coordinator to multi-hop wireless DFL, where local peer neighborhoods already skew participation spatially, remains an open step. Empirical entropy is also sensitive to non-stationary label shifts, and Quickhull degrades on deep ResNet-18 models~\cite{wu2025advocating}.
+Straggler exclusion also creates silent device populations~\cite{chen2021joint,zhang2026decentralized}. In 6G RIMs, Expanded FL trains on $K_1 = 5$ of $K = 10$ UEs on DeepMIMO with modest NMSE loss~\cite{das2024survey}. Under severe Dirichlet skew, Wu \textit{et al.}~\cite{wu2025advocating} prove three VC-dimension OOD generalization bounds and pair Maximum Entropy Aggregation ($\alpha_i \propto \exp(\hat{H}_i)$, one-time scalar upload) with Minimax Gradient Similarity and Quickhull selection, beating nine baselines across five datasets (40 active, 60 silent clients). Extending entropy-weighted OOD control from a central coordinator to spatially correlated wireless DFL graphs—and stabilizing Quickhull on deep ResNet-18 models—remains open.

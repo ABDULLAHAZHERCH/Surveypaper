@@ -37,36 +37,99 @@ Across the literature, DFL designs diverge along three architectural axes illust
     \item \textit{Synchronization Regime:} Synchronous rounds simplify consensus analysis~\cite{chen2022decentralized,zhai2024decentralized}, but straggler links stall every peer. Asynchronous parameter sharing lets devices update whenever local training finishes and peer SINR permits, trading global barriers for bounded update staleness $\Gamma$~\cite{xie2024decentralized,beltran2023decentralized}.
 \end{itemize}
 
+Table~\ref{tab:notation} summarizes the recurring symbols carried across the wireless channel, optimization, and privacy formulations in subsequent sections.
+
+\begin{table}[t]
+    \centering
+    \caption{Summary of Recurring Mathematical Notation}
+    \label{tab:notation}
+    \footnotesize
+    \setlength{\tabcolsep}{4pt}
+    \renewcommand{\arraystretch}{1.12}
+    \begin{tabular}{>{\raggedright\arraybackslash}p{2.05cm}>{\raggedright\arraybackslash}p{6.05cm}}
+        \hline
+        \textbf{Symbol} & \textbf{Definition} \\
+        \hline
+        $\mathcal{V},\; N$ & Set and count of wireless edge devices ($i \in \mathcal{V}$). \\
+        $\mathcal{D}_i,\; F_i(\mathbf{w})$ & Local dataset and empirical loss of device $i$. \\
+        $\mathcal{G}^{(t)},\; \mathcal{N}_i^{(t)}$ & Peer graph and one-hop neighbor set at round $t$. \\
+        $\mathbf{W}^{(t)},\; \rho(\mathbf{W})$ & Doubly stochastic mixing matrix and its SLEM. \\
+        $b_{ij},\; p_{ij},\; h_{ij}$ & Link bandwidth, transmit power, and channel gain. \\
+        $q_{ij},\; p_{\text{succ}}$ & Waterfall PER~\eqref{eq:per_model} and link success probability. \\
+        $\mathbf{v}_i^{(t)},\; \mathbf{m}_i^{(t)}$ & Analog AirComp received sum and AWGN vector~\eqref{eq:aircomp_mac}. \\
+        $f_i,\; \kappa_i,\; b_{i,t}$ & CPU frequency, capacitance factor, and battery level. \\
+        $(\epsilon,\delta),\; \Delta S$ & Differential privacy budget and $L_2$ sensitivity. \\
+        $\alpha_k,\; \beta_k$ & DWFL signal and artificial-noise power fractions~\eqref{eq:dwfl_privacy}. \\
+        $\Gamma,\; \lambda^*$ & Asynchronous delay bound and optimal PoW block rate. \\
+        \hline
+    \end{tabular}
+\end{table}
+
 \subsection{WIRELESS SYSTEM MODELS FOR DFL}
 \label{subsec:wireless_models}
-Abstract graph-layer analyses assume lossless, fixed-cost peer links~\cite{fang2024byzantine,beltran2023decentralized}. Over radio channels, however, mixing weights, participation sets, and update distortion emerge directly from physical- and MAC-layer propagation (Fig.~\ref{fig:architecture}(b)). The wireless FL and DFL literature relies on four channel and resource models.
+Abstract graph-layer studies assume lossless, fixed-cost peer links~\cite{fang2024byzantine,beltran2023decentralized}. Over radio channels, mixing weights, active participation, and aggregation error stem directly from physical- and MAC-layer propagation (Fig.~\ref{fig:architecture}(b)). Table~\ref{tab:wireless_models} contrasts the four wireless system models used across the surveyed corpus, anchored by the key physical constraints below.
+
+\begin{table*}[t]
+    \centering
+    \caption{Wireless PHY/MAC Channel and Resource Models in Federated and Decentralized Learning}
+    \label{tab:wireless_models}
+    \footnotesize
+    \setlength{\tabcolsep}{3.8pt}
+    \renewcommand{\arraystretch}{1.14}
+    \begin{tabular}{>{\raggedright\arraybackslash}p{2.75cm}>{\raggedright\arraybackslash}p{3.95cm}>{\raggedright\arraybackslash}p{2.75cm}>{\raggedright\arraybackslash}p{4.35cm}>{\raggedright\arraybackslash}p{2.30cm}}
+        \hline
+        \textbf{System Model} & \textbf{Channel, Access \& Interference} & \textbf{Governing Metric / Eq.} & \textbf{Primary Bottleneck in Wireless DFL} & \textbf{Works} \\
+        \hline
+        Orthogonal Digital Access + PER &
+        OFDMA/FDMA sub-bands; path loss, shadowing, Rayleigh/Rician fading, inter-cell interference, CRC drops &
+        Rate $b_{ij}\log_2(1{+}\text{SINR}_{ij})$; waterfall PER $q_{ij}$~\eqref{eq:per_model} &
+        Linear bandwidth growth with peers; one-sided packet drops break symmetry of $\mathbf{W}^{(t)}$ &
+        \cite{chen2021joint,yang2021energy,alabiad2023decentralized,li2026decentralized,xie2024decentralized,zhang2026decentralized} \\
+        Stochastic Geometry \& Random Access &
+        Homogeneous PPP density $\lambda$, path loss $d^{-\alpha}$, Rayleigh block fading, Slotted ALOHA or Voronoi interference &
+        $p_{\text{succ}} = \mathbb{P}(\text{SINR} \ge \theta)$ via interference Laplace transform &
+        Raising node density expands neighborhoods while intensifying co-channel packet collisions &
+        \cite{xie2024decentralized,salama2023decentralized} \\
+        Analog AirComp, IBFD MIMO \& RIS &
+        Uncoded symbol-aligned Gaussian MAC superposition; passive RIS phase shifts or IBFD multi-antenna D2D links &
+        Superposed sum $\mathbf{v}_i^{(t)}$~\eqref{eq:aircomp_mac}; AirComp MSE vs. SNR floor &
+        Worst-SNR stragglers inflate distortion; requires tight clock sync, CSI, and RIS/IBFD control &
+        \cite{liu2021privacy,yan2024overtheair,chen2022decentralized,zhai2024decentralized,liu2021reconfigurable,das2024survey} \\
+        DVFS Compute \& Energy Harvesting &
+        Chip DVFS ($\kappa_i f_i^2$) + RF transmission ($p_{ij} t_{ij}^{\text{com}}$); finite solar batteries $b_{i,t} \le b_{\max}$ with FSMC fading &
+        Per-slot energy causality $e_{i,t}^{\text{cmp}} + e_{i,t}^{\text{com}} \le b_{i,t}$~\eqref{eq:energy_causality} &
+        Energy depletion and fading lock out weak nodes, creating silent clients with OOD gaps &
+        \cite{yang2021energy,alabiad2023decentralized,li2026decentralized,zhang2026decentralized,wu2025advocating,das2024survey} \\
+        \hline
+    \end{tabular}
+\end{table*}
 
 \subsubsection{Orthogonal Digital Access and Packet Loss}
-Orthogonal Frequency-Division Multiple Access (OFDMA) and FDMA isolate simultaneous transmissions onto separate RBs or sub-bands~\cite{chen2021joint,yang2021energy,alabiad2023decentralized,li2026decentralized,xie2024decentralized}. Given allocated bandwidth $b_{ij}$, transmit power $p_{ij}$, channel gain $h_{ij}$ (capturing distance path loss, log-normal shadowing, and Rayleigh or Rician small-scale fading), interference power $I_{ij}$, and noise power spectral density $N_0$, the achievable link rate is $r_{ij} = b_{ij}\log_2(1 + \text{SINR}_{ij})$. Under error-free Shannon abstractions, rate maps directly into communication latency $s/r_{ij}$ for model payload $s$~\cite{yang2021energy,alabiad2023decentralized,li2026decentralized}. More realistic packet-level models add cyclic redundancy check (CRC) decoding over fading and interference, producing an exponential waterfall packet error rate (PER),
+Orthogonal OFDMA and FDMA isolate simultaneous links onto dedicated sub-bands, mapping allocated bandwidth $b_{ij}$ and SINR into transmission time $s/r_{ij}$ for model payload $s$~\cite{yang2021energy,alabiad2023decentralized,li2026decentralized}. Realistic decoding adds CRC checks over fading and interference, yielding the exponential waterfall packet error rate (PER)
 \begin{equation}
     q_{ij} = 1 - \exp\!\left(-\frac{m}{\text{SINR}_{ij}}\right),
     \label{eq:per_model}
 \end{equation}
-where $m$ is a waterfall threshold parameter and corrupted model packets are discarded without retransmission~\cite{chen2021joint,zhang2026decentralized}. Dropping corrupted packets breaks uniform averaging in CFL and introduces random asymmetries into $\mathbf{W}^{(t)}$ in DFL.
+where $m$ is a waterfall threshold and corrupted packets are dropped without retransmission~\cite{chen2021joint,zhang2026decentralized}. Dropping packets biases DFL consensus because unilateral link failures break symmetry in $\mathbf{W}^{(t)}$.
 
 \subsubsection{Stochastic Geometry and Random Access in Mesh/IoT Networks}
-Large-scale wireless mesh networks (WMNs) and uncoordinated IoT deployments are modeled via homogeneous Poisson Point Processes (PPPs) of spatial density $\lambda$ with Rayleigh block fading and path loss $d^{-\alpha}$~\cite{xie2024decentralized,salama2023decentralized}. When peers contend under Slotted ALOHA~\cite{salama2023decentralized} or out-of-cell Voronoi interference~\cite{xie2024decentralized}, link reliability is captured by $p_{\text{succ}} = \mathbb{P}(\text{SINR} \ge \theta)$, evaluated through the Laplace transform of aggregate co-channel interference. Increasing spatial node density expands candidate peer neighborhoods while simultaneously raising interference, creating a direct physical trade-off between graph connectivity and packet delivery.
+Large-scale wireless mesh networks (WMNs) and uncoordinated IoT cells place peers via homogeneous Poisson Point Processes (PPPs) of spatial density $\lambda$ under Rayleigh block fading and path loss $d^{-\alpha}$~\cite{xie2024decentralized,salama2023decentralized}. Link reliability under Slotted ALOHA~\cite{salama2023decentralized} or out-of-cell Voronoi interference~\cite{xie2024decentralized} follows $p_{\text{succ}} = \mathbb{P}(\text{SINR} \ge \theta)$, pitting denser neighbor graphs directly against interference-induced packet loss.
 
 \subsubsection{Analog Over-the-Air Computation (AirComp), Full-Duplex MIMO, and RIS}
-Orthogonal digital access scales spectrum demand linearly with participating nodes or active peer edges. Uncoded analog AirComp bypasses individual packet decoding by aligning symbol-synchronized transmissions over a shared Gaussian Multiple Access Channel (MAC) so that linear model aggregation occurs naturally in the radio waveform~\cite{liu2021privacy,yan2024overtheair,chen2022decentralized,zhai2024decentralized,liu2021reconfigurable}. For a receiving device $i$ (or BS in CFL), the superposed observation takes the form
+Uncoded analog AirComp avoids linear orthogonal bandwidth growth by aligning synchronized peer transmissions over a shared Gaussian Multiple Access Channel (MAC) so weighted averaging happens in the radio waveform~\cite{liu2021privacy,yan2024overtheair,chen2022decentralized,zhai2024decentralized,liu2021reconfigurable}:
 \begin{equation}
     \mathbf{v}_i^{(t)} = \sum_{k \in \mathcal{N}_i} h_{ik}\tilde{\mathbf{x}}_k^{(t)} + \mathbf{m}_i^{(t)},
     \label{eq:aircomp_mac}
 \end{equation}
-where $\tilde{\mathbf{x}}_k^{(t)}$ is the pre-equalized analog update transmitted under peak power cap $P_k$ and $\mathbf{m}_i^{(t)} \sim \mathcal{N}(\mathbf{0}, \sigma_m^2 \mathbf{I}_d)$ is receiver additive white Gaussian noise (AWGN). Because analog alignment scales all participants to the weakest effective channel, near--far stragglers inflate aggregation mean squared error (MSE). Two physical-layer enhancements address this bottleneck: passive Reconfigurable Intelligent Surfaces (RISs, also termed RIMs) insert controllable unit-modulus phase shifts on BS--RIS--user paths to equalize weak links in centralized OTA FL~\cite{liu2021reconfigurable,das2024survey}, while in-band full-duplex (IBFD) MIMO transceivers enable simultaneous peer-to-peer analog consensus over arbitrary DFL graphs~\cite{zhai2024decentralized}.
+where $\tilde{\mathbf{x}}_k^{(t)}$ is the pre-equalized signal under peak power cap $P_k$ and $\mathbf{m}_i^{(t)} \sim \mathcal{N}(\mathbf{0}, \sigma_m^2 \mathbf{I}_d)$ is receiver AWGN. Because alignment scales to the weakest effective channel, near--far stragglers inflate aggregation MSE. Passive Reconfigurable Intelligent Surfaces (RISs/RIMs) equalize weak paths in centralized OTA FL~\cite{liu2021reconfigurable,das2024survey}, whereas in-band full-duplex (IBFD) MIMO enables concurrent peer-to-peer analog mixing across DFL graphs~\cite{zhai2024decentralized}.
 
 \subsubsection{Compute--Communication Energy and Energy Harvesting}
-Edge training draws power from both local processors and RF front ends. Following standard dynamic voltage and frequency scaling (DVFS) models, executing $C_i$ CPU cycles per bit at clock frequency $f_i$ consumes computation energy proportional to $\kappa_i f_i^2$, while transmission energy equals $p_{ij} t_{ij}^{\text{com}}$~\cite{yang2021energy,alabiad2023decentralized,li2026decentralized}. In battery-free or solar-powered IoT deployments, devices replenish finite batteries $b_{i,t} \le b_{\max}$ from stochastic ambient energy arrivals, imposing strict per-slot energy causality:
+Edge training splits power between DVFS local processors ($\kappa_i f_i^2$ per cycle) and RF front ends ($p_{ij} t_{ij}^{\text{com}}$)~\cite{yang2021energy,alabiad2023decentralized,li2026decentralized}. Under stochastic ambient energy arrivals and finite-state Markov channel (FSMC) fading, battery-powered devices must obey per-slot energy causality,
 \begin{equation}
     e_{i,t}^{\text{cmp}} + e_{i,t}^{\text{com}} \le b_{i,t},
     \label{eq:energy_causality}
 \end{equation}
-coupled with finite-state Markov channel (FSMC) fading~\cite{zhang2026decentralized}. Tight battery limits and unstable links also leave many edge nodes unable to join training rounds at all, creating populations of silent or non-participating devices whose local data distributions must still be served at inference time~\cite{wu2025advocating,das2024survey}.
+for battery state $b_{i,t} \le b_{\max}$~\cite{zhang2026decentralized}. Tight batteries and poor links also exclude many nodes from every round, leaving silent populations whose distributions still demand inference accuracy~\cite{wu2025advocating,das2024survey}.
 
 \subsection{THREAT MODELS, PRIVACY NOTIONS, AND SECURITY PRIMITIVES}
 \label{subsec:threats_privacy}
