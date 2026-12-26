@@ -8,6 +8,7 @@
 - **Do NOT alter** the `\documentclass`, preamble packages, page margins, headers, title block, or `\author` macros in `ojcoms.tex`.
 - **Edit only** the specific section, table, or line range requested in `ojcoms.tex` (and `references.bib` only when explicitly asked).
 - Do not add new `\usepackage{...}` commands without checking for conflicts with `IEEEoj.cls` first.
+- **Protected skeleton file:** `ojcoms.tex` is now a protected skeleton file; future section and table edits must target the corresponding files inside `sections/` unless explicitly instructed otherwise.
 
 ## 2. Citations & Grounding (`references.bib` + `notes/`)
 - **NEVER invent, guess, or recall** citation keys, authors, DOIs, years, or metrics from memory.
