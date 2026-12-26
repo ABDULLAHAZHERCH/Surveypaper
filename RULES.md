@@ -13,6 +13,7 @@
 - **NEVER invent, guess, or recall** citation keys, authors, DOIs, years, or metrics from memory.
 - Only use `\cite{...}` keys that **already exist** inside `references.bib`.
 - Base all technical claims, comparisons, and table entries strictly on the files inside `notes/` and `references.bib`. If a detail for one of the papers is missing from `notes/`, leave a clear `% TODO: verify in PDF` comment instead of guessing.
+- Avoid bulk `read_file` calls on many PDFs in a single turn (which can trigger API stream timeouts); extract text locally with Python/CLI tools or process PDFs in small batches instead.
 - Preserve all existing `\cite{...}`, `\ref{...}`, and `\label{...}` keys when tightening or rewriting prose.
 
 ## 3. IEEE Open Journal Two-Column Formatting
@@ -24,3 +25,12 @@
 ## 4. Safe Editing Workflow
 - Show a clear diff of proposed changes before finalizing large edits.
 - When editing prose, prioritize clarity, academic tone, and thematic synthesis across the literature rather than paper-by-paper summaries.
+
+## 5. Human Academic Writing Style (No AI-Sounding Prose)
+- **Ban AI clichés and filler phrases:** Never use overused LLM words or transitions such as "delve," "tapestry," "testament," "pivotal," "underscore," "realm," "ever-evolving," "landscape," "crucial," "seamless," "robust" (unless technically defined), "multifaceted," "notably," "moreover," "furthermore," "in summary," or "it is worth noting that."
+- **Vary sentence length and rhythm:** Mix concise, direct statements (10–15 words) with longer analytical sentences. Avoid repetitive sentence starters or uniform paragraph lengths.
+- **Cut hedging and meta-commentary:** Write directly about the methods, trade-offs, and results instead of announcing what a section is about (avoid "In this section, we will discuss..." unless strictly needed for survey navigation).
+- **Prefer concrete technical details over vague praise:** Replace generic adjectives (e.g., "significant improvement," "efficient framework") with specific mechanisms, constraints, assumptions, or grounded numbers from `notes/`.
+- **Synthesize critically, not robotically:** Group related papers by trade-offs, disagreements, and shared assumptions instead of writing "Author A did X. Author B did Y. Author C did Z."
+- **Limit structural tells:** Avoid excessive bolding inside body paragraphs, em-dash overuse, and generic "triple-list" summaries at the end of every paragraph.
+- **Preserve academic voice:** Keep prose formal, objective, and crisp—matching IEEE Open Journal papers—while sounding like a real researcher who read the 22 papers.

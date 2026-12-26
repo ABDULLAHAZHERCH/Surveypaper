@@ -41,84 +41,152 @@
 \maketitle
 
 \section{INTRODUCTION}
-\IEEEPARstart{T}{his} % TODO: opening sentence of the introduction
+\label{sec:intro}
+\IEEEPARstart{W}{ireless} edge devices such as Internet of Things (IoT) sensors, smartphones, and connected vehicles generate data continuously at the network edge. Federated Learning (FL) trains shared models across these devices while keeping raw data local~\cite{lim2020federated,blika2025federated}. Standard Centralized Federated Learning (CFL), however, routes every aggregation round through a single parameter server (PS) or cellular base station (BS). At wireless scale, this star topology creates an uplink bottleneck, introduces a single point of failure (SPoF), and concentrates trust in a potentially honest-but-curious or compromised aggregator~\cite{hallaji2024decentralized,yuan2024decentralized,beltran2023decentralized}.
+
+Decentralized Federated Learning (DFL) removes the central server. Instead, devices exchange and fuse model parameters directly over peer-to-peer (P2P), Device-to-Device (D2D), wireless mesh, or blockchain-backed networks~\cite{beltran2023decentralized,yuan2024decentralized,kim2020blockchained,salama2023decentralized}. Removing the server solves the central bottleneck, yet wireless DFL must still operate over noisy channels, tight device budgets, and untrusted peer links.
 
 \subsection{MOTIVATION}
-% TODO: why DFL over wireless networks needs joint resource and privacy optimization.
+Deploying DFL over wireless networks couples three operational constraints that cannot be tuned independently:
+\begin{enumerate}
+\item \textit{Channel Impairments and Dynamic Topologies:} Direct peer links experience path loss, Rayleigh or Rician fading, co-channel interference, and packet drops~\cite{chen2021joint,zhang2026decentralized,salama2023decentralized}. Node mobility and intermittent links also change the underlying mixing matrix from round to round, slowing consensus convergence~\cite{li2026decentralized,xie2024decentralized,zhai2024decentralized}.
+\item \textit{Tight Device and Spectrum Budgets:} Edge nodes train under transmit power caps, finite or harvested battery energy, shared radio bandwidth, and heterogeneous CPU limits~\cite{yang2021energy,alabiad2023decentralized,zhang2026decentralized,li2026decentralized}. Poor channel conditions and scarce energy force many devices out of training rounds, leaving non-participating clients with lower generalization accuracy~\cite{wu2025advocating,das2024survey}.
+\item \textit{Expanded Privacy and Attack Surfaces:} Local data storage alone does not guarantee privacy. Shared gradients and weights still leak sensitive attributes through model inversion and membership inference~\cite{hallaji2024decentralized,blika2025federated,wei2020federated}. Without a central coordinator, peer graphs also remain exposed to Byzantine poisoning, Sybil attacks, and free-riding~\cite{hallaji2024decentralized,fang2024byzantine,kim2020blockchained}.
+\end{enumerate}
 
-\subsection{RELATED SURVEYS}
-% TODO: position this survey against existing surveys.
-% Candidate papers: das2024survey, hallaji2024decentralized, yuan2024decentralized,
-%                   beltran2023decentralized, lim2020federated, blika2025federated
+Resource allocation and privacy or security mechanisms pull in opposite directions, though physical-layer design can sometimes align them. Homomorphic Encryption (HE) and Secure Multi-Party Computation (SMC) add heavy compute and communication overhead, and synchronous masking breaks under asynchronous peer churn~\cite{hallaji2024decentralized,blika2025federated}. Differential Privacy (DP) avoids cryptographic overhead, but its perturbation noise slows convergence unless balanced against round counts, client scheduling, and transmit power~\cite{wei2020federated,yan2024overtheair}. Uncoded analog Over-the-Air Computation (AirComp) turns this tension into an advantage: channel noise and waveform superposition cut aggregation latency while amplifying DP guarantees~\cite{liu2021privacy,yan2024overtheair,chen2022decentralized}. Reconfigurable Intelligent Surfaces (RISs) offer a related physical-layer lever by reshaping wireless channels to suppress straggler bottlenecks and support Physical-Layer Security (PLS)~\cite{liu2021reconfigurable,das2024survey}.
+
+\subsection{RELATED SURVEYS AND RESEARCH GAP}
+Prior surveys on wireless FL and DFL split into two separate bodies of work, summarized in Table~\ref{tab:related_surveys}.
+
+Wireless and 5G/6G FL surveys focus almost exclusively on BS-coordinated CFL or hierarchical architectures~\cite{lim2020federated,das2024survey,blika2025federated}. Within this group, radio--computation resource allocation and AirComp/RIS physical-layer design~\cite{lim2020federated,das2024survey} are treated separately from formal privacy and adversarial threat analyses~\cite{lim2020federated,blika2025federated}. Specifically, mobile-edge FL coverage~\cite{lim2020federated} places radio optimization and security in isolated sections with only brief mention of decentralized aggregation; Reconfigurable Intelligent Metasurface (RIM)/RIS-aided 6G coverage~\cite{das2024survey} models channel estimation, AirComp passive beamforming, resource allocation, and PLS under centralized BS control without formal DP, Secure Aggregation (SecAgg), or Byzantine-resilient DFL; and 5G/6G cybersecurity coverage~\cite{blika2025federated} catalogs attacks, cryptographic/DP defenses, and 6G enablers (AirComp/IRS, visible light communications, O-RAN, quantum FL) without a mathematical taxonomy of radio resource optimization or serverless DFL consensus.
+
+DFL-focused surveys invert this blind spot by abstracting away wireless physical- and MAC-layer constraints~\cite{beltran2023decentralized,hallaji2024decentralized,yuan2024decentralized}. Whether cataloging 19 open-source DFL frameworks and overlay KPIs~\cite{beltran2023decentralized}, scoring 11 defense families and verifiable blockchain schemes across 20 DFL methods~\cite{hallaji2024decentralized}, or contrasting Continual and Aggregate paradigms across line, ring, mesh, star, and hybrid graphs~\cite{yuan2024decentralized}, all three treat peer links at the graph or network layer. None models wireless fading, D2D co-channel interference, energy causality, or channel-noise-assisted privacy, and 5G/6G communications ranks among the lowest-priority open issues in~\cite{beltran2023decentralized}.
+
+\begin{table*}[t]
+\centering
+\caption{Comparison of Existing Surveys on Wireless FL and Decentralized FL With This Survey}
+\label{tab:related_surveys}
+\renewcommand{\arraystretch}{1.15}
+\begin{tabular}{lcccccc}
+\hline
+\textbf{Survey} & \textbf{Year} & \textbf{Primary Arch.} & \textbf{Wireless PHY/MAC} & \textbf{Resource Opt.} & \textbf{Privacy \& Sec.} & \textbf{Joint Co-Design} \\
+\hline
+Lim \textit{et al.} \cite{lim2020federated} & 2020 & CFL / HFL & Partial & Yes & Yes & No \\
+Mart\'{i}nez Beltr\'{a}n \textit{et al.} \cite{beltran2023decentralized} & 2023 & DFL / SDFL & No & Partial & Yes & No \\
+Das \textit{et al.} \cite{das2024survey} & 2024 & CFL (RIS) & Yes & Yes & Partial & Partial \\
+Hallaji \textit{et al.} \cite{hallaji2024decentralized} & 2024 & DFL (BC/P2P) & No & No & Yes & No \\
+Yuan \textit{et al.} \cite{yuan2024decentralized} & 2024 & DFL & Partial & Partial & Partial & No \\
+Blika \textit{et al.} \cite{blika2025federated} & 2025 & CFL$^{*}$ & Partial & No & Yes & No \\
+\hline
+\textbf{This Survey} & \textbf{2026} & \textbf{DFL (+CFL)} & \textbf{Yes} & \textbf{Yes} & \textbf{Yes} & \textbf{Yes} \\
+\hline
+\end{tabular}
+\par\vspace{4pt}
+\begin{minipage}{0.96\textwidth}
+\footnotesize\textit{Note:} CFL: Centralized FL; HFL: Hierarchical FL; DFL: Decentralized FL; SDFL: Semi-Decentralized FL; BC: Blockchain. ``Partial'' indicates qualitative discussion or limited coverage of one sub-aspect (e.g., PLS without formal DP/Byzantine analysis in~\cite{das2024survey}, or network-layer rather than PHY-layer optimizations in~\cite{beltran2023decentralized,yuan2024decentralized}). $^{*}$Blika \textit{et al.}~\cite{blika2025federated} focus predominantly on CFL with brief DFL mentions in selected use cases.
+\end{minipage}
+\end{table*}
+
+No existing survey bridges resource-constrained wireless optimization and privacy or security preservation specifically for DFL. Technical studies reflect a similar divide. Native wireless DFL works tackle D2D energy reduction~\cite{alabiad2023decentralized,zhang2026decentralized}, MIMO AirComp consensus~\cite{zhai2024decentralized}, mobile topology and asynchronous staleness control~\cite{li2026decentralized,xie2024decentralized,salama2023decentralized}, Byzantine-resilient peer filtering~\cite{fang2024byzantine}, and blockchained consensus latency~\cite{kim2020blockchained}, yet only one examined technical study jointly integrates serverless wireless DFL with analog power allocation and formal DP~\cite{chen2022decentralized}. Meanwhile, wireless CFL studies on packet-error-aware OFDMA, FDMA energy minimization, RIS-aided AirComp, algorithmic and channel-noise DP, and silent-client generalization~\cite{chen2021joint,yang2021energy,liu2021reconfigurable,wei2020federated,liu2021privacy,yan2024overtheair,wu2025advocating} supply key building blocks whose assumptions change once the central server is removed.
 
 \subsection{CONTRIBUTIONS}
-% TODO: list the contributions of this survey.
+This survey brings wireless resource optimization and privacy/security design together for DFL, making four contributions:
+\begin{enumerate}
+\item \textit{Wireless DFL System and Threat Framing:} We connect CFL-to-DFL topologies with physical/MAC models (OFDMA/FDMA, D2D clustering, mesh interference, MIMO AirComp, RIS, and energy harvesting) and adversarial settings (honest-but-curious peers, eavesdroppers, and Byzantine nodes).
+\item \textit{Resource-Constrained Optimization Taxonomy:} We organize wireless optimization across energy and latency control, energy-harvesting decentralized MDPs, AirComp/MIMO mixing design, time-varying and asynchronous topologies, and compression or partial participation, separating native DFL methods from transferable CFL baselines.
+\item \textit{Privacy and Security Analysis:} We compare algorithmic DP, channel-noise-assisted DP over analog MACs, Byzantine-resilient peer aggregation, and blockchained consensus, focusing on where wireless propagation restricts or aids protection.
+\item \textit{Cross-Layer Trade-Offs and Open Problems:} We synthesize coupled trade-offs linking transmit power, topology density, staleness, privacy budgets, and attack resilience, tabulate the 16 technical papers side by side, and identify open co-design problems.
+\end{enumerate}
 
 \subsection{ORGANIZATION}
-% TODO: describe the structure of the paper (refer to sections with \ref{...}).
+Section~\ref{sec:background} covers DFL topologies, wireless system models, and privacy/security primitives. Section~\ref{sec:resource} reviews resource-constrained optimization across transferable CFL baselines and native wireless DFL designs. Section~\ref{sec:privacy} analyzes algorithmic DP, channel-aided privacy, Byzantine-resilient aggregation, and blockchained DFL. Section~\ref{sec:tradeoffs} synthesizes joint privacy--resource trade-offs alongside a comparative table of the technical literature. Section~\ref{sec:challenges} outlines open research problems, and Section~\ref{sec:conclusion} concludes the survey.
 
 \section{BACKGROUND AND FUNDAMENTALS}
 \label{sec:background}
 
 \subsection{FROM CENTRALIZED FL TO DECENTRALIZED FEDERATED LEARNING (DFL)}
-% Candidate papers: yuan2024decentralized, beltran2023decentralized, hallaji2024decentralized
+% Candidate papers: yuan2024decentralized, beltran2023decentralized, hallaji2024decentralized, lim2020federated
 
-\subsection{WIRELESS SYSTEM MODEL FOR DFL}
-% TODO: devices, D2D links, topology, channel model, resource budgets.
+\subsection{WIRELESS SYSTEM MODELS FOR DFL}
+% TODO: OFDMA/FDMA, D2D clustering, WMN stochastic geometry, MIMO AirComp, RIS, energy harvesting.
+% Candidate papers: chen2021joint, yang2021energy, alabiad2023decentralized, zhai2024decentralized,
+%                   zhang2026decentralized, li2026decentralized, xie2024decentralized,
+%                   salama2023decentralized, liu2021reconfigurable
 
-\subsection{THREAT MODEL AND PRIVACY NOTIONS}
-% TODO: Differential Privacy (DP), Secure Aggregation (SecAgg), adversary types.
-% Candidate papers: wei2020federated, hallaji2024decentralized
+\subsection{THREAT MODELS, PRIVACY NOTIONS, AND SECURITY PRIMITIVES}
+% TODO: Honest-but-curious servers/peers, eavesdroppers, Byzantine adversaries; DP/LDP, SecAgg/HE/SMC,
+%       channel-noise DP, PLS, blockchain verification.
+% Candidate papers: hallaji2024decentralized, beltran2023decentralized, blika2025federated,
+%                   wei2020federated, liu2021privacy, fang2024byzantine, kim2020blockchained
 
 \section{RESOURCE-CONSTRAINED OPTIMIZATION IN WIRELESS FL AND DFL}
 \label{sec:resource}
 
-\subsection{JOINT LEARNING AND COMMUNICATION DESIGN}
-% Candidate papers: chen2021joint
+\subsection{TRANSFERABLE FOUNDATIONS FROM CENTRALIZED WIRELESS FL}
+% TODO: Packet-error-aware OFDMA, FDMA energy minimization, and RIS-enabled OTA co-design.
+% Candidate papers: chen2021joint, yang2021energy, liu2021reconfigurable, das2024survey
 
-\subsection{ENERGY EFFICIENCY AND ENERGY HARVESTING}
-% Candidate papers: yang2021energy, alabiad2023decentralized, zhang2026decentralized
+\subsection{ENERGY-EFFICIENT AND ENERGY-HARVESTING WIRELESS DFL}
+% TODO: Overlapped D2D clustering/bridge devices (FL-EOCD) and decentralized 2-hop MDP for EH-DFL.
+% Candidate papers: alabiad2023decentralized, zhang2026decentralized
 
-\subsection{OVER-THE-AIR COMPUTATION AND MIMO}
+\subsection{OVER-THE-AIR COMPUTATION AND MIMO CONSENSUS IN DFL}
+% TODO: Full-duplex MIMO AirComp, joint beamformer & doubly stochastic mixing matrix design.
 % Candidate papers: zhai2024decentralized
 
-\subsection{TOPOLOGY, MOBILITY, AND ASYNCHRONY}
+\subsection{TIME-VARYING TOPOLOGIES, ASYNCHRONY, AND MESH INTERFERENCE}
+% TODO: Dynamic mobile topology learning (DFL-TL), async PPP IoT DFL, and Slotted ALOHA WMN DFL.
 % Candidate papers: li2026decentralized, xie2024decentralized, salama2023decentralized
 
-\subsection{RECONFIGURABLE INTELLIGENT SURFACE (RIS)-AIDED FL}
-% Candidate papers: liu2021reconfigurable, das2024survey
+\subsection{PARTIAL PARTICIPATION, COMPRESSION, AND NON-PARTICIPATING GENERALIZATION}
+% TODO: GA-based CNN compression in WMN DFL, Expanded FL (EFL), and OOD generalization for silent clients.
+% Candidate papers: salama2023decentralized, wu2025advocating, das2024survey
 
-\section{PRIVACY-PRESERVING DFL OVER WIRELESS NETWORKS}
+\section{PRIVACY-PRESERVING AND BYZANTINE-RESILIENT WIRELESS FL AND DFL}
 \label{sec:privacy}
 
-\subsection{DIFFERENTIAL PRIVACY (DP) IN DECENTRALIZED SETTINGS}
-% Candidate papers: chen2022decentralized, wei2020federated
+\subsection{ALGORITHMIC DIFFERENTIAL PRIVACY AND PARTICIPATION TRADE-OFFS}
+% TODO: NbAFL (optimal T and K-client scheduling), HE/SMC overhead vs. DP/LDP in DFL.
+% Candidate papers: wei2020federated, hallaji2024decentralized, beltran2023decentralized, blika2025federated
 
-\subsection{PHYSICAL-LAYER AND OVER-THE-AIR PRIVACY}
-% Candidate papers: liu2021privacy, yan2024overtheair
+\subsection{WIRELESS CHANNEL-AIDED AND OVER-THE-AIR PRIVACY}
+% TODO: "Privacy for Free" adaptive PA, DP-OTA-FedAvg under sum power/privacy budgets,
+%       and native wireless DP-DFL (DWFL with O(1/sqrt(N)) privacy scaling); RIS/PLS synergies.
+% Candidate papers: liu2021privacy, yan2024overtheair, chen2022decentralized, das2024survey
 
-\subsection{BYZANTINE ROBUSTNESS AND BLOCKCHAIN-BASED DFL}
-% Candidate papers: fang2024byzantine, kim2020blockchained
+\subsection{BYZANTINE-ROBUST AGGREGATION AND BLOCKCHAINED DECENTRALIZATION}
+% TODO: BALANCE similarity filtering in DFL, Krum/Median in WMN DFL, TV-norm/Trimmed-Mean,
+%       and BlockFL latency-optimal PoW consensus & verifiable DFL.
+% Candidate papers: fang2024byzantine, kim2020blockchained, salama2023decentralized,
+%                   wu2025advocating, hallaji2024decentralized
 
-\section{JOINT PRIVACY--RESOURCE TRADE-OFFS}
+\section{JOINT PRIVACY--RESOURCE TRADE-OFFS AND COMPARATIVE SYNTHESIS}
 \label{sec:tradeoffs}
-% TODO: thematic synthesis across Sections~\ref{sec:resource} and \ref{sec:privacy}.
-% TODO: comparison table (use table* so it spans both columns). Fill every cell
-%       from notes/ only; write "% TODO: verify in PDF" where a detail is missing.
+% TODO: Thematic synthesis of coupled trade-offs across Sections~\ref{sec:resource} and \ref{sec:privacy}:
+%       (1) Power/energy vs. privacy budget, (2) Topology density/mixing vs. interference & attack surface,
+%       (3) Asynchrony/compression vs. SecAgg/DP/Byzantine guarantees.
+% TODO: Master comparison table (use table* with \hline; no booktabs) comparing all 16 technical papers,
+%       strictly grounded in notes/structured_notes.md.
 
 \section{OPEN CHALLENGES AND FUTURE DIRECTIONS}
 \label{sec:challenges}
-% TODO: open problems and research directions.
-% Candidate papers: wu2025advocating, blika2025federated
+% TODO: (1) Joint EH/RIS-aided wireless DP-DFL, (2) Privacy-preserving Byzantine robustness under
+%       non-IID & asynchrony, (3) Generalization to silent/non-participating wireless devices,
+%       (4) Scalable decentralized control & dynamic topology learning,
+%       (5) Lightweight verifiability, incentives & holistic benchmarks.
+% Candidate papers: zhang2026decentralized, li2026decentralized, zhai2024decentralized,
+%                   wu2025advocating, das2024survey, hallaji2024decentralized,
+%                   beltran2023decentralized, kim2020blockchained, yuan2024decentralized,
+%                   blika2025federated
 
 \section{CONCLUSION}
 \label{sec:conclusion}
-% TODO: summarize key findings of the survey.
+% TODO: Summarize key findings and outlook of the survey.
 
 % \section*{ACKNOWLEDGMENT}
 % TODO (optional): acknowledgments.
 
-\nocite{*} % TODO: remove once papers are cited in the text with \cite{...}
 \bibliographystyle{IEEEtran}
 \bibliography{references}
 
