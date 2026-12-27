@@ -59,7 +59,7 @@ assert arch_counts["Existing Surveys"] == 6
 assert arch_counts["Native DFL / BlockFL"] == 9
 assert arch_counts["Transferable CFL"] == 7
 
-fig = plt.figure(figsize=(3.5, 2.95), dpi=300)
+fig = plt.figure(figsize=(3.5, 3.05), dpi=300)
 gs = fig.add_gridspec(2, 1, height_ratios=[3.6, 1.15], hspace=0.48)
 ax = fig.add_subplot(gs[0])
 ax_arch = fig.add_subplot(gs[1])
@@ -102,7 +102,7 @@ ax.set_yticks([0, 2, 4, 6, 8])
 ax.set_yticklabels(["0", "2", "4", "6", "8"], fontsize=7.1, color=NAVY)
 ax.set_ylim(0, 10.6)
 ax.set_ylabel("Papers (n = 22)", fontsize=7.5, fontweight="bold", color=NAVY)
-ax.set_title("(a) Publication Timeline by Theme Bucket", fontsize=7.9, fontweight="bold", color=NAVY, pad=5)
+ax.set_title("(a) Publication Timeline by Theme Bucket", fontsize=7.9, fontweight="bold", color=NAVY, pad=6)
 ax.yaxis.grid(True, linestyle="--", linewidth=0.5, color="#D0DCE5", zorder=0)
 ax.set_axisbelow(True)
 ax.spines["top"].set_visible(False)
@@ -153,9 +153,9 @@ ax_arch.set_ylim(-0.52, 0.52)
 ax_arch.axis("off")
 ax_arch.set_title("(b) Architectural Composition of Corpus", fontsize=7.9, fontweight="bold", color=NAVY, pad=2)
 
-fig.subplots_adjust(left=0.14, right=0.98, top=0.92, bottom=0.03)
+fig.subplots_adjust(left=0.14, right=0.98, top=0.89, bottom=0.04)
 OUT_PDF.parent.mkdir(parents=True, exist_ok=True)
-fig.savefig(OUT_PDF, bbox_inches="tight", pad_inches=0.04)
+fig.savefig(OUT_PDF, bbox_inches="tight", pad_inches=0.12)
 if PREVIEW_PNG.parent.exists():
-    fig.savefig(PREVIEW_PNG, dpi=240, bbox_inches="tight", pad_inches=0.04)
+    fig.savefig(PREVIEW_PNG, dpi=240, bbox_inches="tight", pad_inches=0.12)
 print(f"Regenerated {OUT_PDF} cleanly.")
